@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bảng Điều Khiển Quản Trị - ReMarket Admin</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="js/config/api.js"></script>
+  <script src="js/services/api.js"></script>
+  <script src="js/main.js" defer></script>
+</head>
+<body style="background: #f6faf7; margin: 0; padding: 0;">
+  <input type="hidden" id="serverActiveTab" value="{{activeTab}}">
+
+  <!-- ==================== ADMIN APP LAYOUT ==================== -->
+  <div class="admin-app-layout">
+    
+    <!-- LEFT SIDEBAR (UNIFIED GREEN BRANDING) -->
+    <aside class="admin-sidebar">
+      <div>
+        <!-- Brand Header -->
+        <div class="admin-brand-header">
+          <div class="admin-brand-icon">
+            <i class="fa-solid fa-leaf"></i>
+          </div>
+          <div>
+            <div class="admin-brand-title">ReMarket</div>
+            <div style="font-size: 0.72rem; color: #008844; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;">Quản Trị Hệ Thống</div>
+          </div>
+        </div>
+
+        <!-- Navigation Menu (8 Dedicated Management Pages) -->
+        <nav class="admin-sidebar-nav" id="adminSidebarNav">
+          <button type="button" class="admin-nav-item active" data-tab="home" onclick="switchAdminTab('home')">
+            <i class="fa-solid fa-house"></i>
+            <span>Tổng quan sàn (Home)</span>
+          </button>
+          <button type="button" class="admin-nav-item" data-tab="moderation" onclick="switchAdminTab('moderation')">
+            <i class="fa-solid fa-box-open"></i>
+            <span>Kiểm duyệt tin đăng</span>
+            <span id="badgeAdminPendingCount" style="margin-left: auto; background: #e8f8ef; color: #008844; font-size: 0.7rem; font-weight: 800; padding: 2px 7px; border-radius: 999px;">0</span>
+          </button>
+          <button type="button" class="admin-nav-item" data-tab="withdrawals" onclick="switchAdminTab('withdrawals')">
+            <i class="fa-solid fa-money-bill-transfer"></i>
+            <span>Duyệt Rút tiền & Ví</span>
+            <span id="badgeAdminPendingWdr" style="margin-left: auto; background: #fee2e2; color: #dc2626; font-size: 0.7rem; font-weight: 800; padding: 2px 7px; border-radius: 999px;">0</span>
+          </button>
+          <button type="button" class="admin-nav-item" data-tab="rewards" onclick="switchAdminTab('rewards')">
+            <i class="fa-solid fa-gift"></i>
+            <span>Kho Quà & Điểm Eco</span>
+          </button>
+          <button type="button" class="admin-nav-item" data-tab="reports" onclick="switchAdminTab('reports')">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span>Báo cáo vi phạm</span>
+            <span id="badgeAdminReportsCount" style="margin-left: auto; background: #fef3c7; color: #b45309; font-size: 0.7rem; font-weight: 800; padding: 2px 7px; border-radius: 999px;">0</span>
+          </button>
+          <button type="button" class="admin-nav-item" data-tab="users" onclick="switchAdminTab('users')">
+            <i class="fa-solid fa-users-gear"></i>
+            <span>Quản lý thành viên</span>
+          </button>
+          <button type="button" class="admin-nav-item" data-tab="categories" onclick="switchAdminTab('categories')">
+            <i class="fa-solid fa-tags"></i>
+            <span>Danh mục & Định mức CO₂</span>
+          </button>
+          <button type="button" class="admin-nav-item" data-tab="settings" onclick="switchAdminTab('settings')">
+            <i class="fa-solid fa-gear"></i>
+            <span>Cài đặt & Xuất báo cáo</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Bottom User Profile Card -->
+      <div>
+        <div class="admin-sidebar-user">
+          <img src="images/avatar2.jpg" alt="Admin Avatar" class="admin-sidebar-avatar" id="adminSidebarAvatar">
+          <div class="admin-sidebar-user-info">
+            <div class="admin-sidebar-user-name" id="adminSidebarName">Ban Quản Trị Hệ Thống</div>
+            <div class="admin-sidebar-user-role"><i class="fa-solid fa-shield-halved text-primary"></i> Super Admin</div>
+          </div>
+        </div>
+        <div style="margin-top: 10px; display: flex; gap: 8px;">
+          <a href="index.html" class="btn btn-outline" style="flex: 1; padding: 6px 10px; font-size: 0.78rem; justify-content: center; height: 34px; border-color: #d1e7dd; background: #ffffff;">
+            <i class="fa-solid fa-store"></i> Xem Storefront
+          </a>
+          <button type="button" class="btn btn-outline" onclick="logoutUser()" title="Đăng xuất" style="padding: 6px 10px; font-size: 0.78rem; border-color: #fed7d7; color: #dc2626; background: #ffffff;">
+            <i class="fa-solid fa-arrow-right-from-bracket"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- RIGHT MAIN CONTENT WRAPPER -->
+    <main class="admin-main-wrapper">
+
+      <!-- TOP BAR SEARCH & ACTIONS -->
+      <header class="admin-top-bar">
+        <div class="admin-search-wrapper">
+          <i class="fa-solid fa-magnifying-glass admin-search-icon"></i>
+          <input type="text" class="admin-search-input" id="adminGlobalSearch" placeholder="Tìm kiếm nhanh tin đăng, người dùng, mã giao dịch, số điện thoại...">
+        </div>
+        <div class="admin-top-actions">
+          <button type="button" class="header-icon-btn" onclick="refreshAdminData()" title="Làm mới dữ liệu">
+            <i class="fa-solid fa-rotate-right"></i>
+          </button>
+          <div class="header-dropdown-wrap">
+            <button type="button" class="header-icon-btn" onclick="showToast('Hệ thống đang hoạt động tối ưu. 0 cảnh báo bảo mật.', 'fa-shield-check')" title="Thông báo hệ thống">
+              <i class="fa-regular fa-bell"></i>
+              <span class="badge-count" id="adminNotifBadge">3</span>
+            </button>
+          </div>
+          <button type="button" class="btn btn-primary" onclick="exportQuickReport()" style="font-size: 0.88rem; height: 42px; padding: 0 18px; border-radius: 999px;">
+            <i class="fa-solid fa-file-arrow-down"></i> Xuất dữ liệu
+          </button>
+        </div>
+      </header>
+
+      <!-- ==================== TAB 1: TỔNG QUAN (HOME) ==================== -->
+      <section id="secAdminHome" class="admin-tab-section" style="display: block;">
+        
+        <!-- Greeting -->
+        <div class="admin-greeting-section" style="margin-bottom: 24px;">
+          <h1>Xin chào, <span id="adminGreetingName">Ban Quản Trị</span>! 👋</h1>
+          <p>Bảng điều khiển trung tâm theo dõi luồng tin đăng, duyệt lệnh rút tiền, quà tặng Eco và lượng CO₂ tuần hoàn hôm nay.</p>
+        </div>
+
+        <!-- 4 Metric Cards -->
+        <div class="admin-metric-grid" style="margin-bottom: 24px;">
+          <!-- Card 1 -->
+          <div class="admin-kpi-card">
+            <div class="admin-kpi-label">
+              <span>DOANH THU PHÍ DỊCH VỤ SÀN</span>
+              <i class="fa-solid fa-wallet text-primary"></i>
+            </div>
+            <div class="admin-kpi-value" id="kpiRevenue">18.450.000đ</div>
+            <div class="admin-kpi-delta delta-up">
+              <i class="fa-solid fa-arrow-trend-up"></i>
+              <span>Phí đăng bài & Gói VIP tuần này</span>
+            </div>
+          </div>
+
+          <!-- Card 2 -->
+          <div class="admin-kpi-card">
+            <div class="admin-kpi-label">
+              <span>TỔNG TIN ĐĂNG TRÊN SÀN</span>
+              <i class="fa-solid fa-boxes-stacked" style="color: #008844;"></i>
+            </div>
+            <div class="admin-kpi-value" id="kpiTotalPosts">8 bài</div>
+            <div class="admin-kpi-delta delta-up">
+              <i class="fa-solid fa-check"></i>
+              <span id="kpiActivePosts">5 bài đang hiển thị</span>
+            </div>
+          </div>
+
+          <!-- Card 3 -->
+          <div class="admin-kpi-card" style="background: #f0fdf4; border-color: #86efac;">
+            <div class="admin-kpi-label">
+              <span style="color: #166534;">HÀNG ĐỢI CẦN XỬ LÝ</span>
+              <i class="fa-solid fa-clock-rotate-left" style="color: #008844;"></i>
+            </div>
+            <div class="admin-kpi-value" style="color: #008844;" id="kpiActionQueue">4 việc</div>
+            <div class="admin-kpi-delta" style="color: #15803d;">
+              <i class="fa-solid fa-bolt"></i>
+              <span>3 tin duyệt • 1 lệnh rút tiền</span>
+            </div>
+          </div>
+
+          <!-- Card 4 -->
+          <div class="admin-kpi-card">
+            <div class="admin-kpi-label">
+              <span>GIẢM THIỂU CO₂ (GREEN IMPACT)</span>
+              <i class="fa-solid fa-seedling" style="color: #008844;"></i>
+            </div>
+            <div class="admin-kpi-value" style="color: #008844;" id="kpiTotalCo2">124.5 kg</div>
+            <div class="admin-kpi-delta delta-up">
+              <i class="fa-solid fa-tree"></i>
+              <span>Tương đương trồng 12 cây xanh</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sales Overview Smooth Curve Chart Panel -->
+        <div class="admin-card-panel" style="margin-bottom: 24px;">
+          <div class="admin-panel-head">
+            <div>
+              <div class="admin-panel-title">Biểu đồ tổng quan giao dịch đồ cũ & Doanh thu sàn</div>
+              <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 2px;">Khối lượng giao dịch mua bán, trao đổi và tặng đồ cũ năm 2026</div>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn btn-outline active" style="padding: 4px 12px; font-size: 0.78rem; height: 32px;">Năm 2026</button>
+              <button class="btn btn-outline" onclick="showToast('Đang lọc dữ liệu tháng hiện tại...', 'fa-calendar')" style="padding: 4px 12px; font-size: 0.78rem; height: 32px;">Tháng này</button>
+            </div>
+          </div>
+
+          <!-- Responsive SVG Curve Area Chart (Unified Green) -->
+          <div class="admin-curve-chart-wrap">
+            <svg viewBox="0 0 1000 180" style="width: 100%; height: 100%; overflow: visible;" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="greenCurveGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#02b450" stop-opacity="0.35"/>
+                  <stop offset="100%" stop-color="#008844" stop-opacity="0.0"/>
+                </linearGradient>
+              </defs>
+              <path d="M 0,160 Q 120,70 250,90 T 500,40 T 750,85 T 1000,20 L 1000,180 L 0,180 Z" fill="url(#greenCurveGrad)"/>
+              <path d="M 0,160 Q 120,70 250,90 T 500,40 T 750,85 T 1000,20" fill="none" stroke="#008844" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="0" cy="160" r="5" fill="#008844" stroke="#ffffff" stroke-width="2"/>
+              <circle cx="250" cy="90" r="6" fill="#02b450" stroke="#ffffff" stroke-width="2.5"/>
+              <circle cx="500" cy="40" r="6" fill="#008844" stroke="#ffffff" stroke-width="2.5"/>
+              <circle cx="750" cy="85" r="6" fill="#02b450" stroke="#ffffff" stroke-width="2.5"/>
+              <circle cx="1000" cy="20" r="7" fill="#008844" stroke="#ffffff" stroke-width="3"/>
+            </svg>
+          </div>
+          <div class="admin-chart-labels-row">
+            <span>T1</span><span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>T8</span><span>T9</span><span>T10</span><span>T11</span><span>T12</span>
+          </div>
+        </div>
+
+        <!-- Recent Posts & Actions Table -->
+        <div class="admin-card-panel">
+          <div class="admin-panel-head">
+            <div>
+              <div class="admin-panel-title">Tin đăng mới nhất cần theo dõi</div>
+              <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 2px;">Cập nhật theo thời gian thực từ cơ sở dữ liệu bài đăng</div>
+            </div>
+            <button class="btn btn-outline" style="font-size: 0.82rem; padding: 6px 14px; height: 36px;" onclick="switchAdminTab('moderation')">
+              Đến Hàng đợi kiểm duyệt <i class="fa-solid fa-arrow-right"></i>
+            </button>
+          </div>
+
+          <div class="data-table-wrap">
+            <table class="data-table data-table-recent">
+              <thead>
+                <tr>
+                  <th class="col-post-title">Sản phẩm / Món đồ</th>
+                  <th class="col-post-price">Hình thức & Giá</th>
+                  <th class="col-post-pkg">Gói tin</th>
+                  <th class="col-post-status">Trạng thái</th>
+                  <th class="col-actions-home">Thao tác nhanh</th>
+                </tr>
+              </thead>
+              <tbody id="tableAdminRecentPostsBody">
+                <!-- Dynamically populated via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ==================== TAB 2: KIỂM DUYỆT TIN ĐĂNG (MODERATION) ==================== -->
+      <section id="secAdminModeration" class="admin-tab-section" style="display: none;">
+        <div class="admin-card-panel">
+          <div class="admin-panel-head">
+            <div>
+              <h2 class="admin-panel-title"><i class="fa-solid fa-box-open text-primary"></i> Quản lý & Kiểm duyệt tin đăng toàn sàn</h2>
+              <div style="font-size: 0.84rem; color: var(--text-muted); margin-top: 2px;">Duyệt tin mới, khóa bài vi phạm hoặc gán nhãn VIP nổi bật</div>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="btn btn-outline active admin-mod-filter" data-filter="all" onclick="filterAdminPosts('all', this)">Tất cả</button>
+              <button class="btn btn-outline admin-mod-filter" data-filter="pending" onclick="filterAdminPosts('pending', this)">Chờ duyệt (<span id="modPendingFilterCount">1</span>)</button>
+              <button class="btn btn-outline admin-mod-filter" data-filter="active" onclick="filterAdminPosts('active', this)">Đang hiển thị</button>
+              <button class="btn btn-outline admin-mod-filter" data-filter="hidden" onclick="filterAdminPosts('hidden', this)">Tạm ẩn</button>
+              <button class="btn btn-outline admin-mod-filter" data-filter="rejected" onclick="filterAdminPosts('rejected', this)">Bị từ chối</button>
+            </div>
+          </div>
+
+          <div class="data-table-wrap">
+            <table class="data-table data-table-moderation">
+              <thead>
+                <tr>
+                  <th class="col-post-title">Hình ảnh & Tiêu đề</th>
+                  <th class="col-post-cat">Phân loại</th>
+                  <th class="col-post-price">Giá / Mục đích</th>
+                  <th class="col-post-pkg">Gói bài đăng</th>
+                  <th class="col-post-status">Trạng thái</th>
+                  <th class="col-actions-mod">Quyết định kiểm duyệt</th>
+                </tr>
+              </thead>
+              <tbody id="tableAdminModerationBody">
+                <!-- Injected via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: DUYỆT RÚT TIỀN & VÍ (WITHDRAWALS & WALLET) ==================== -->
+      <section id="secAdminWithdrawals" class="admin-tab-section" style="display: none;">
+        
+        <!-- 3 KPI Cards for Finance -->
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 24px;">
+          <div class="admin-kpi-card">
+            <div class="admin-kpi-label"><span>LỆNH RÚT ĐANG CHỜ DUYỆT</span><i class="fa-solid fa-hourglass-half text-coral"></i></div>
+            <div class="admin-kpi-value" style="color: var(--accent-coral);" id="wdrPendingCount">1 lệnh</div>
+            <div class="admin-kpi-delta"><i class="fa-solid fa-triangle-exclamation"></i> Cần chuyển khoản ngân hàng</div>
+          </div>
+          <div class="admin-kpi-card">
+            <div class="admin-kpi-label"><span>TỔNG TIỀN NẠP VÀO VÍ</span><i class="fa-solid fa-circle-arrow-down text-primary"></i></div>
+            <div class="admin-kpi-value" id="wdrTotalDeposited">1.250.000đ</div>
+            <div class="admin-kpi-delta delta-up"><i class="fa-solid fa-check"></i> Qua VNPay QR & MoMo</div>
+          </div>
+          <div class="admin-kpi-card">
+            <div class="admin-kpi-label"><span>TỔNG TIỀN ĐÃ RÚT</span><i class="fa-solid fa-money-bill-transfer" style="color: #008844;"></i></div>
+            <div class="admin-kpi-value" id="wdrTotalWithdrawn">200.000đ</div>
+            <div class="admin-kpi-delta delta-up"><i class="fa-solid fa-shield-check"></i> Đã hoàn tất đối soát</div>
+          </div>
+        </div>
+
+        <div class="admin-card-panel">
+          <div class="admin-panel-head">
+            <div>
+              <h2 class="admin-panel-title"><i class="fa-solid fa-money-bill-transfer text-primary"></i> Danh sách lệnh Rút tiền & Giao dịch ví</h2>
+              <div style="font-size: 0.84rem; color: var(--text-muted); margin-top: 2px;">Duyệt chuyển khoản ngân hàng cho người dùng hoặc hoàn tiền khi có khiếu nại</div>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn btn-outline active admin-wdr-filter" onclick="filterAdminTransactions('all', this)">Tất cả</button>
+              <button class="btn btn-outline admin-wdr-filter" onclick="filterAdminTransactions('withdraw', this)">Lệnh Rút tiền</button>
+              <button class="btn btn-outline admin-wdr-filter" onclick="filterAdminTransactions('deposit', this)">Lệnh Nạp tiền</button>
+            </div>
+          </div>
+
+          <div class="data-table-wrap">
+            <table class="data-table data-table-withdrawals">
+              <thead>
+                <tr>
+                  <th class="col-tx-id">Mã GD</th>
+                  <th class="col-tx-type">Loại giao dịch</th>
+                  <th class="col-tx-amount">Số tiền</th>
+                  <th class="col-tx-user">Thông tin người nhận / Phương thức</th>
+                  <th class="col-tx-time">Thời gian</th>
+                  <th class="col-tx-status">Trạng thái</th>
+                  <th class="col-actions-wdr" style="text-align: center;">Xử lý</th>
+                </tr>
+              </thead>
+              <tbody id="tableAdminTransactionsBody">
+                <!-- Injected via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: KHO QUÀ TẶNG & ĐIỂM ECO (REWARDS HUB) ==================== -->
+      <section id="secAdminRewards" class="admin-tab-section" style="display: none;">
+        
+        <div class="admin-card-panel" style="margin-bottom: 24px;">
+          <div class="admin-panel-head">
+            <div>
+              <h2 class="admin-panel-title"><i class="fa-solid fa-gift text-primary"></i> Quản lý Kho Quà Tặng Xanh (Eco Rewards Store)</h2>
+              <div style="font-size: 0.84rem; color: var(--text-muted); margin-top: 2px;">Thêm quà tặng mới, điều chỉnh số điểm Eco quy đổi và quản lý số lượng quà trong kho</div>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="openAddRewardModal()" style="height: 42px; padding: 0 18px; border-radius: 999px;">
+              <i class="fa-solid fa-plus"></i> Thêm quà tặng mới
+            </button>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px;" id="adminRewardGiftsGrid">
+            <!-- Dynamically populated from JS -->
+          </div>
+        </div>
+
+        <div class="admin-card-panel">
+          <div class="admin-panel-head">
+            <div>
+              <h3 class="admin-panel-title"><i class="fa-solid fa-clock-rotate-left text-primary"></i> Lịch sử Người dùng Đổi Điểm lấy Quà</h3>
+              <div style="font-size: 0.84rem; color: var(--text-muted); margin-top: 2px;">Theo dõi mã quà tặng đã phát hành và tiến độ nhận quà</div>
+            </div>
+          </div>
+
+          <div class="data-table-wrap">
+            <table class="data-table data-table-rewards">
+              <thead>
+                <tr>
+                  <th class="col-rew-id">Mã đổi quà</th>
+                  <th class="col-rew-user">Tên thành viên</th>
+                  <th class="col-rew-gift">Quà tặng đã đổi</th>
+                  <th class="col-rew-points">Điểm Eco trừ</th>
+                  <th class="col-rew-time">Thời gian</th>
+                  <th class="col-rew-status">Trạng thái</th>
+                  <th class="col-actions-rew" style="text-align: center;">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="tableAdminEcoExchangeBody">
+                <!-- Injected via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ==================== TAB 5: BÁO CÁO VI PHẠM (REPORTS) ==================== -->
+      <section id="secAdminReports" class="admin-tab-section" style="display: none;">
+        <div class="admin-card-panel">
+          <div class="admin-panel-head">
+            <div>
+              <h2 class="admin-panel-title"><i class="fa-solid fa-triangle-exclamation text-primary"></i> Xét duyệt Vi phạm & Chặn theo Quy chuẩn Cộng đồng</h2>
+              <div style="font-size: 0.84rem; color: var(--text-muted); margin-top: 2px;">Chỉ tiến hành chặn tin đăng / tài khoản khi xác định đúng hành vi Gian lận, Hàng giả hoặc Spam</div>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="btn btn-outline active dash-filter-report" data-violation="all" onclick="filterAdminReports('all', this)">Tất cả</button>
+              <button class="btn btn-outline dash-filter-report" data-violation="fraud" onclick="filterAdminReports('fraud', this)">Lừa đảo / Hàng giả</button>
+              <button class="btn btn-outline dash-filter-report" data-violation="spam" onclick="filterAdminReports('spam', this)">Spam / Tin rác</button>
+              <button class="btn btn-outline dash-filter-report" data-violation="rules" onclick="filterAdminReports('rules', this)">Hàng cấm quy chế</button>
+            </div>
+          </div>
+
+          <div class="data-table-wrap">
+            <table class="data-table data-table-reports" id="tableReportsList">
+              <thead>
+                <tr>
+                  <th class="col-rep-target">Đối tượng bị tố cáo</th>
+                  <th class="col-rep-sender">Người gửi báo cáo</th>
+                  <th class="col-rep-type">Quy chuẩn vi phạm</th>
+                  <th class="col-rep-reason">Nội dung bằng chứng</th>
+                  <th class="col-rep-time">Thời gian</th>
+                  <th class="col-rep-severity">Mức độ</th>
+                  <th class="col-actions-rep">Quyết định xử lý</th>
+                </tr>
+              </thead>
+              <tbody id="tableAdminReportsBody">
+                <!-- Injected via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 6: QUẢN LÝ THÀNH VIÊN (USERS) ==================== -->
+      <section id="secAdminUsers" class="admin-tab-section" style="display: none;">
+        <div class="admin-card-panel">
+          <div class="admin-panel-head">
+            <div>
+              <h2 class="admin-panel-title"><i class="fa-solid fa-users-gear text-primary"></i> Quản lý thành viên & Phân quyền tài khoản</h2>
+              <div style="font-size: 0.84rem; color: var(--text-muted); margin-top: 2px;">Xem số dư ví, điểm Eco, khóa/mở khóa tài khoản hoặc cấp quyền quản trị</div>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn btn-outline active admin-user-filter" onclick="filterAdminUsers('all', this)">Tất cả</button>
+              <button class="btn btn-outline admin-user-filter" onclick="filterAdminUsers('user', this)">Người dùng (User)</button>
+              <button class="btn btn-outline admin-user-filter" onclick="filterAdminUsers('admin', this)">Quản trị (Admin)</button>
+            </div>
+          </div>
+
+          <div class="data-table-wrap">
+            <table class="data-table data-table-users">
+              <thead>
+                <tr>
+                  <th class="col-usr-info">Thành viên</th>
+                  <th class="col-usr-role">Vai trò</th>
+                  <th class="col-usr-balance">Số dư Ví</th>
+                  <th class="col-usr-eco">Điểm Eco</th>
+                  <th class="col-usr-date">Ngày gia nhập</th>
+                  <th class="col-usr-status">Trạng thái</th>
+                  <th class="col-actions-usr" style="text-align: center;">Hành động</th>
+                </tr>
+              </thead>
+              <tbody id="tableAdminUsersBody">
+                <!-- Injected via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 7: QUẢN LÝ DANH MỤC (CATEGORIES) ==================== -->
+      <section id="secAdminCategories" class="admin-tab-section" style="display: none;">
+        
+        <div class="admin-card-panel">
+          <div class="admin-panel-head">
+            <div>
+              <h2 class="admin-panel-title"><i class="fa-solid fa-tags text-primary"></i> Danh mục ngành hàng & Định mức giảm CO₂</h2>
+              <div style="font-size: 0.84rem; color: var(--text-muted); margin-top: 2px;">Cấu hình các phân loại đồ cũ và số kg CO₂ tiết kiệm khi tái sử dụng một món đồ</div>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="openAddCategoryModal()" style="height: 42px; padding: 0 18px; border-radius: 999px;">
+              <i class="fa-solid fa-plus"></i> Thêm danh mục mới
+            </button>
+          </div>
+
+          <div class="data-table-wrap">
+            <table class="data-table data-table-categories">
+              <thead>
+                <tr>
+                  <th class="col-cat-name">Icon & Tên danh mục</th>
+                  <th class="col-cat-slug">Mã định danh (Slug)</th>
+                  <th class="col-cat-co2">Định mức CO₂ / Món đồ</th>
+                  <th class="col-cat-posts">Số bài đăng</th>
+                  <th class="col-cat-status">Trạng thái</th>
+                  <th class="col-actions-cat" style="text-align: center;">Hành động</th>
+                </tr>
+              </thead>
+              <tbody id="tableAdminCategoriesBody">
+                <!-- Injected via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 8: CÀI ĐẶT & XUẤT BÁO CÁO (SETTINGS) ==================== -->
+      <section id="secAdminSettings" class="admin-tab-section" style="display: none;">
+        
+        <!-- Profile Overview Card -->
+        <div class="admin-settings-profile-card" style="background: #ffffff; padding: 24px; border-radius: 16px; border: 1.5px solid #e2eee6; display: flex; align-items: center; gap: 20px; margin-bottom: 24px;">
+          <img src="images/avatar2.jpg" alt="Admin Profile" style="width: 76px; height: 76px; border-radius: 50%; object-fit: cover; border: 3px solid #008844;">
+          <div style="flex: 1;">
+            <div style="font-size: 1.3rem; font-weight: 800; color: var(--text-title);" id="settingAdminName">Ban Quản Trị Hệ Thống - ReMarket</div>
+            <div style="font-size: 0.88rem; color: var(--text-muted); margin-top: 2px;">admin@remarket.vn • Toàn quyền Root Admin</div>
+            <div style="display: flex; gap: 8px; margin-top: 8px;">
+              <span class="status-pill status-approved"><i class="fa-solid fa-shield-halved"></i> Toàn quyền Super Admin</span>
+              <span class="status-pill status-approved"><i class="fa-solid fa-circle-check"></i> Xác thực 2FA SMS & Email</span>
+            </div>
+          </div>
+          <button type="button" class="btn btn-outline" onclick="showToast('Thông tin quản trị viên được đồng bộ tự động từ tài khoản!', 'fa-shield')" style="padding: 8px 18px; font-weight: 700;">
+            <i class="fa-solid fa-id-card"></i> Hồ sơ quản trị
+          </button>
+        </div>
+
+        <!-- Custom Report Generator Panel -->
+        <div class="admin-card-panel" style="margin-bottom: 24px;">
+          <div class="admin-panel-head">
+            <div>
+              <div class="admin-panel-title">Tạo & Xuất Báo Cáo Tùy Chỉnh (Custom Reports Generator)</div>
+              <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 2px;">Tổng hợp số liệu doanh thu, kiểm duyệt và tác động môi trường</div>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 16px; align-items: flex-end; background: #f6faf7; padding: 20px; border-radius: 16px; border: 1px solid #e2eee6;">
+            <div class="form-group" style="margin: 0;">
+              <label class="form-label" style="font-size: 0.84rem;">Loại báo cáo</label>
+              <select class="form-input" id="selectReportType" style="height: 44px; background: #ffffff; border-color: #d1e7dd;">
+                <option value="sales">Báo cáo Doanh thu & Dòng tiền sàn</option>
+                <option value="users">Báo cáo Thành viên & Điểm Eco</option>
+                <option value="mod">Báo cáo Kiểm duyệt tin & Vi phạm</option>
+                <option value="eco">Báo cáo Chỉ số Giảm phát thải CO₂</option>
+              </select>
+            </div>
+
+            <div class="form-group" style="margin: 0;">
+              <label class="form-label" style="font-size: 0.84rem;">Từ ngày</label>
+              <input type="date" class="form-input" id="reportStartDate" value="2026-09-01" style="height: 44px; background: #ffffff; border-color: #d1e7dd;">
+            </div>
+
+            <div class="form-group" style="margin: 0;">
+              <label class="form-label" style="font-size: 0.84rem;">Đến ngày</label>
+              <input type="date" class="form-input" id="reportEndDate" value="2026-10-01" style="height: 44px; background: #ffffff; border-color: #d1e7dd;">
+            </div>
+
+            <div style="display: flex; gap: 8px;">
+              <button type="button" class="btn btn-primary" onclick="generateAdminCustomReport()" style="height: 44px; padding: 0 18px; font-weight: 800;">
+                <i class="fa-solid fa-arrows-rotate"></i> Tạo báo cáo
+              </button>
+              <button type="button" class="btn btn-outline" onclick="exportAdminExcelReport()" style="height: 44px; padding: 0 16px; background: #ffffff; border-color: #008844; color: #008844;">
+                <i class="fa-solid fa-file-excel"></i> Xuất Excel
+              </button>
+            </div>
+          </div>
+
+          <!-- Dynamic Report Summary Result -->
+          <div id="reportPreviewResult" style="margin-top: 20px; padding: 20px; border-radius: 14px; background: #ffffff; border: 1.5px solid #e2eee6;">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2eee6; padding-bottom: 12px; margin-bottom: 16px;">
+              <div>
+                <strong style="font-size: 1.05rem; color: var(--text-title);" id="repTitle">Báo Cáo Hoạt Động Doanh Thu & Giao Dịch Sàn</strong>
+                <div style="font-size: 0.8rem; color: var(--text-muted);" id="repPeriod">Kỳ báo cáo: 01/09/2026 - 01/10/2026 • Dữ liệu thực tế</div>
+              </div>
+              <span class="status-pill status-approved">SẴN SÀNG XUẤT</span>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;" id="repSummaryGrid">
+              <div style="background: var(--bg-subtle); padding: 14px; border-radius: 10px;">
+                <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: 700;">TỔNG TIN ĐĂNG</div>
+                <div style="font-size: 1.4rem; font-weight: 800; color: var(--text-title); margin-top: 4px;" id="repStatPosts">8 bài</div>
+              </div>
+              <div style="background: var(--bg-subtle); padding: 14px; border-radius: 10px;">
+                <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: 700;">DOANH THU PHÍ SÀN</div>
+                <div style="font-size: 1.4rem; font-weight: 800; color: var(--primary); margin-top: 4px;" id="repStatRevenue">18.450.000đ</div>
+              </div>
+              <div style="background: var(--bg-subtle); padding: 14px; border-radius: 10px;">
+                <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: 700;">GIẢM CO₂</div>
+                <div style="font-size: 1.4rem; font-weight: 800; color: #008844; margin-top: 4px;" id="repStatCo2">124.5 kg</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- System Health & Sync Panel -->
+        <div style="margin-top: 24px; padding: 20px; border-radius: 16px; background: #f0fdf4; border: 1.5px solid #bbf7d0; display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            <strong style="color: #166534; font-size: 1rem; display: flex; align-items: center; gap: 8px;">
+              <i class="fa-solid fa-circle-check text-primary"></i> Trạng thái hệ thống: Sẵn sàng & Bảo toàn dữ liệu
+            </strong>
+            <p style="font-size: 0.84rem; color: #15803d; margin: 4px 0 0;">Toàn bộ tin đăng, danh mục và giao dịch đang được lưu trữ bền vững theo đúng chuẩn bảo mật ReMarket.</p>
+          </div>
+          <button type="button" class="admin-btn-action admin-btn-outline" onclick="syncAdminSystemData()" style="height: 40px; padding: 0 16px; font-weight: 700;">
+            <i class="fa-solid fa-arrows-rotate"></i> Đồng bộ ngay
+          </button>
+        </div>
+
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Modal 1: Từ chối tin đăng kèm lý do -->
+  <div class="modal-overlay" id="modalAdminRejectPost">
+    <div class="modal-dialog" style="max-width: 480px; padding: 24px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-light); padding-bottom: 12px; margin-bottom: 16px;">
+        <h3 style="font-size: 1.15rem; font-weight: 800; color: #dc2626; margin: 0;"><i class="fa-solid fa-circle-xmark"></i> Từ chối tin đăng</h3>
+        <button type="button" class="modal-close" onclick="closeAdminModal('modalAdminRejectPost')">&times;</button>
+      </div>
+      <input type="hidden" id="adminRejectPostId">
+      <div style="font-size: 0.88rem; color: var(--text-title); margin-bottom: 12px;">
+        Tin đăng: <strong id="adminRejectPostTitle">Sản phẩm</strong>
+      </div>
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label" for="adminRejectReasonSelect">Lý do từ chối kiểm duyệt <span class="text-coral">*</span></label>
+        <select class="form-input" id="adminRejectReasonSelect" style="border-radius: 10px;">
+          <option value="Ảnh chụp mờ hoặc không đúng sản phẩm thực tế">Ảnh chụp mờ hoặc không đúng sản phẩm thực tế</option>
+          <option value="Mô tả sản phẩm chứa từ ngữ phản cảm hoặc quảng cáo ngoài">Mô tả sản phẩm chứa từ ngữ phản cảm hoặc quảng cáo ngoài</option>
+          <option value="Giá niêm yết không hợp lý so với đồ cũ tương đương">Giá niêm yết không hợp lý so với đồ cũ tương đương</option>
+          <option value="Sản phẩm thuộc danh mục cấm giao dịch trên ReMarket">Sản phẩm thuộc danh mục cấm giao dịch trên ReMarket</option>
+          <option value="Khác">Lý do khác...</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin-bottom: 20px;">
+        <label class="form-label" for="adminRejectNote">Ghi chú hướng dẫn người dùng sửa lại:</label>
+        <textarea class="form-input" id="adminRejectNote" rows="3" placeholder="Ví dụ: Vui lòng chụp rõ các góc cạnh của máy ảnh và pin..." style="border-radius: 10px;"></textarea>
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 10px;">
+        <button type="button" class="btn btn-outline" onclick="closeAdminModal('modalAdminRejectPost')">Hủy</button>
+        <button type="button" class="btn btn-primary" onclick="confirmRejectPostAction()" style="background: #dc2626; border-color: #dc2626; font-weight: 700;">
+          <i class="fa-solid fa-ban"></i> Xác nhận từ chối
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Duyệt / Từ chối Lệnh Rút Tiền -->
+  <div class="modal-overlay" id="modalAdminProcessWithdrawal">
+    <div class="modal-dialog" style="max-width: 500px; padding: 24px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-light); padding-bottom: 12px; margin-bottom: 16px;">
+        <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--text-title); margin: 0;"><i class="fa-solid fa-money-bill-transfer text-primary"></i> Xử lý Lệnh Rút Tiền</h3>
+        <button type="button" class="modal-close" onclick="closeAdminModal('modalAdminProcessWithdrawal')">&times;</button>
+      </div>
+      <input type="hidden" id="adminWdrTxId">
+      <div id="adminWdrDetailsBox" style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 18px; font-size: 0.88rem;">
+        <!-- Injected via JS -->
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 10px;">
+        <button type="button" class="btn btn-outline" onclick="rejectWithdrawalAction()" style="color: #dc2626; border-color: #fca5a5;">
+          <i class="fa-solid fa-xmark"></i> Từ chối & Hoàn tiền ví
+        </button>
+        <button type="button" class="btn btn-primary" onclick="approveWithdrawalAction()" style="font-weight: 700;">
+          <i class="fa-solid fa-check"></i> Đã chuyển khoản & Hoàn tất
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Thêm / Sửa Quà Tặng Eco -->
+  <div class="modal-overlay" id="modalAdminRewardGift">
+    <div class="modal-dialog" style="max-width: 480px; padding: 24px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-light); padding-bottom: 12px; margin-bottom: 16px;">
+        <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--text-title); margin: 0;" id="modalRewardTitle">Thêm Quà Tặng Xanh</h3>
+        <button type="button" class="modal-close" onclick="closeAdminModal('modalAdminRewardGift')">&times;</button>
+      </div>
+      <form id="formAdminRewardGift" onsubmit="saveAdminRewardGift(event)">
+        <input type="hidden" id="adminRewardGiftId">
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label class="form-label" for="rewardGiftTitle">Tên quà tặng <span class="text-coral">*</span></label>
+          <input type="text" class="form-input" id="rewardGiftTitle" placeholder="Ví dụ: Bình Giữ Nhiệt Tre 500ml" required style="border-radius: 10px;">
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+          <div class="form-group">
+            <label class="form-label" for="rewardGiftCost">Điểm Eco cần đổi <span class="text-coral">*</span></label>
+            <input type="number" class="form-input" id="rewardGiftCost" placeholder="150" min="10" required style="border-radius: 10px;">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="rewardGiftStock">Số lượng trong kho <span class="text-coral">*</span></label>
+            <input type="number" class="form-input" id="rewardGiftStock" placeholder="20" min="0" required style="border-radius: 10px;">
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label class="form-label" for="rewardGiftIcon">Icon FontAwesome</label>
+          <input type="text" class="form-input" id="rewardGiftIcon" placeholder="fa-bottle-water, fa-plant-wilt, fa-ticket" value="fa-gift" style="border-radius: 10px;">
+        </div>
+        <div class="form-group" style="margin-bottom: 20px;">
+          <label class="form-label" for="rewardGiftDesc">Mô tả quà tặng:</label>
+          <input type="text" class="form-input" id="rewardGiftDesc" placeholder="Ví dụ: Chất liệu tre tự nhiên thân thiện môi trường" style="border-radius: 10px;">
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+          <button type="button" class="btn btn-outline" onclick="closeAdminModal('modalAdminRewardGift')">Hủy</button>
+          <button type="submit" class="btn btn-primary" style="font-weight: 700;">
+            <i class="fa-solid fa-floppy-disk"></i> Lưu quà tặng
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 4: Thêm / Sửa Danh Mục -->
+  <div class="modal-overlay" id="modalAdminCategory">
+    <div class="modal-dialog" style="max-width: 480px; padding: 24px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-light); padding-bottom: 12px; margin-bottom: 16px;">
+        <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--text-title); margin: 0;" id="modalCategoryTitle">Thêm Danh Mục Ngành Hàng</h3>
+        <button type="button" class="modal-close" onclick="closeAdminModal('modalAdminCategory')">&times;</button>
+      </div>
+      <form id="formAdminCategory" onsubmit="saveAdminCategory(event)">
+        <input type="hidden" id="adminCatId">
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label class="form-label" for="catNameInput">Tên danh mục <span class="text-coral">*</span></label>
+          <input type="text" class="form-input" id="catNameInput" placeholder="Ví dụ: Đồ Cổ & Sưu Tầm" required style="border-radius: 10px;">
+        </div>
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label class="form-label" for="catSlugInput">Mã Slug URL <span class="text-coral">*</span></label>
+          <input type="text" class="form-input" id="catSlugInput" placeholder="vintage" required style="border-radius: 10px;">
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+          <div class="form-group">
+            <label class="form-label" for="catCo2Input">Định mức CO₂ (kg) <span class="text-coral">*</span></label>
+            <input type="number" class="form-input" id="catCo2Input" value="5.0" step="0.5" required style="border-radius: 10px;">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="catOrderInput">Thứ tự hiển thị</label>
+            <input type="number" class="form-input" id="catOrderInput" value="7" style="border-radius: 10px;">
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom: 20px;">
+          <label class="form-label" for="catIconInput">Icon FontAwesome</label>
+          <input type="text" class="form-input" id="catIconInput" value="fa-tag" style="border-radius: 10px;">
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+          <button type="button" class="btn btn-outline" onclick="closeAdminModal('modalAdminCategory')">Hủy</button>
+          <button type="submit" class="btn btn-primary" style="font-weight: 700;">
+            <i class="fa-solid fa-floppy-disk"></i> Lưu danh mục
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 5: Xem Chi Tiết Tin Đăng Toàn Diện Cho Admin -->
+  <div class="modal-overlay" id="modalAdminViewPost">
+    <div class="modal-dialog" style="max-width: 620px; padding: 24px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-light); padding-bottom: 12px; margin-bottom: 16px;">
+        <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--text-title); margin: 0;"><i class="fa-solid fa-box-open text-primary"></i> Chi Tiết Tin Đăng Toàn Diện</h3>
+        <button type="button" class="modal-close" onclick="closeAdminModal('modalAdminViewPost')">&times;</button>
+      </div>
+      <div id="adminViewPostContent">
+        <!-- Injected via JS -->
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; border-top: 1px solid var(--border-light); padding-top: 14px;">
+        <button type="button" class="btn btn-outline" onclick="closeAdminModal('modalAdminViewPost')">Đóng</button>
+        <div id="adminViewPostActions" style="display: inline-flex; gap: 8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+</body>
+</html>

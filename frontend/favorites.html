@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tin Đã Lưu & Yêu Thích - ReMarket</title>
+  <meta name="description" content="Quản lý danh sách các sản phẩm đồ cũ, tin đăng cho tặng và bài viết trao đổi bạn đã lưu và yêu thích trên ReMarket.">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="js/config/api.js"></script>
+  <script src="js/services/api.js"></script>
+  <script src="js/main.js" defer></script>
+</head>
+<body>
+
+  <!-- ==================== HEADER (UNIFIED) ==================== -->
+  <header class="header-wrapper">
+    <div class="container header-top">
+      <a href="index.html" class="logo">
+        <div class="logo-badge"><i class="fa-solid fa-leaf"></i></div>
+        <div class="logo-text-group">
+          <span class="logo-title">ReMarket</span>
+          <span class="logo-tagline">Trao đổi đồ cũ - Lan tỏa giá trị</span>
+        </div>
+      </a>
+
+      <!-- Search Form -->
+      <form class="header-search-form" id="headerSearchForm" onsubmit="return false;">
+        <input 
+          type="text" 
+          class="header-search-input" 
+          placeholder="Tìm kiếm sản phẩm, danh mục, người bán..."
+          autocomplete="off"
+        >
+        <button type="submit" class="header-search-btn" aria-label="Tìm kiếm">
+          <i class="fa-solid fa-magnifying-glass"></i>
+        </button>
+      </form>
+
+      <div class="header-actions">
+        <a href="profile.html" class="btn btn-outline"><i class="fa-regular fa-user"></i> Tài khoản của tôi</a>
+        <a href="post-product.html" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Đăng tin mới</a>
+      </div>
+    </div>
+
+    <!-- Sub Navigation -->
+    <div class="header-subnav">
+      <div class="container subnav-container">
+        <nav class="nav-menu">
+          <a href="index.html" class="nav-item"><i class="fa-solid fa-house"></i> Trang chủ</a>
+          <a href="products.html" class="nav-item"><i class="fa-solid fa-boxes-stacked"></i> Sản phẩm</a>
+          <a href="market.html" class="nav-item"><i class="fa-solid fa-store"></i> Chợ Mua Bán & Trao Đổi</a>
+          <a href="my-posts.html" class="nav-item"><i class="fa-solid fa-list-check"></i> Quản lý tin đăng</a>
+          <a href="wallet.html" class="nav-item"><i class="fa-solid fa-wallet"></i> Ví ReMarket</a>
+          <a href="eco-rewards.html" class="nav-item"><i class="fa-solid fa-award"></i> Điểm Eco & Quà</a>
+        </nav>
+        <div class="subnav-badges">
+          <div class="subnav-badge-item"><i class="fa-solid fa-shield-check text-primary"></i> 100% Xác thực</div>
+          <div class="subnav-badge-item"><i class="fa-solid fa-seedling text-primary"></i> Trao đổi xanh 24/7</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN FAVORITES CONTENT ==================== -->
+  <main class="container" style="max-width: 1380px; padding: 24px 16px;">
+    <div class="dashboard-page-layout">
+      
+      <!-- Left Sidebar for Account Navigation -->
+      <aside class="dash-sidebar">
+        <div class="dash-user-header">
+          <img src="images/avatar1.jpg" alt="Avatar" class="dash-avatar" id="accountAvatarImg">
+          <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--text-title);" id="sidebarUserName">Nguyễn Văn A</h3>
+          <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;"><i class="fa-solid fa-shield-check text-primary"></i> Đã xác thực • 12 Đánh giá 5★</p>
+          
+          <!-- Mini Balance Summary Box -->
+          <div style="margin-top: 14px; background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 12px; padding: 10px 14px; text-align: left; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div style="font-size: 0.68rem; color: #166534; font-weight: 700; text-transform: uppercase;">Số dư Ví:</div>
+              <div style="font-size: 1.05rem; font-weight: 800; color: #008844;" id="sidebarWalletBal">500.000đ</div>
+            </div>
+            <div style="width: 1px; height: 28px; background: #bbf7d0;"></div>
+            <div style="text-align: right;">
+              <div style="font-size: 0.68rem; color: #854d0e; font-weight: 700; text-transform: uppercase;">Điểm Eco:</div>
+              <div style="font-size: 1.05rem; font-weight: 800; color: #ca8a04;" id="sidebarEcoPoints">280 Điểm</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dash-nav-list">
+          <a href="profile.html" class="dash-nav-link">
+            <i class="fa-regular fa-user"></i> Hồ sơ cá nhân
+          </a>
+          <a href="my-posts.html" class="dash-nav-link">
+            <i class="fa-solid fa-list-check"></i> Quản lý tin đăng <span id="sidebarCountAll" class="badge-pill-alert" style="margin-left: auto; background: var(--primary-light); color: var(--primary); font-size: 0.72rem; padding: 2px 7px; border-radius: 999px; font-weight: 700;">8</span>
+          </a>
+          <a href="wallet.html" class="dash-nav-link">
+            <i class="fa-solid fa-wallet"></i> Ví ReMarket & Nạp/Rút <span id="badgeWalletSidebar" class="badge-pill-alert" style="margin-left: auto; background: #008844; color: #fff; font-size: 0.72rem; padding: 2px 7px; border-radius: 999px; font-weight: 700;">500k</span>
+          </a>
+          <a href="eco-rewards.html" class="dash-nav-link">
+            <i class="fa-solid fa-award"></i> Điểm Eco & Huy hiệu <span id="badgeEcoSidebar" class="badge-pill-alert" style="margin-left: auto; background: #eab308; color: #000; font-size: 0.72rem; padding: 2px 7px; border-radius: 999px; font-weight: 700;">280đ</span>
+          </a>
+          <a href="favorites.html" class="dash-nav-link active">
+            <i class="fa-regular fa-heart"></i> Tin đã yêu thích <span id="sidebarFavCount" class="badge-pill-alert" style="margin-left: auto; background: #fee2e2; color: #dc2626; font-size: 0.72rem; padding: 2px 7px; border-radius: 999px; font-weight: 700;">2</span>
+          </a>
+          <a href="security.html" class="dash-nav-link">
+            <i class="fa-solid fa-shield-halved"></i> Đổi mật khẩu & Bảo mật
+          </a>
+          <div style="height: 1px; background: var(--border-light); margin: 8px 0;"></div>
+          <a href="auth.html" class="dash-nav-link" onclick="logoutUser(); return false;" style="color: var(--accent-coral);">
+            <i class="fa-solid fa-arrow-right-from-bracket"></i> Đăng xuất tài khoản
+          </a>
+        </div>
+      </aside>
+
+      <!-- Right Main Content Area -->
+      <div class="dash-main-content">
+        
+        <!-- Top Section Header -->
+        <div class="section-head" style="margin-bottom: 20px;">
+          <div>
+            <span class="section-subtitle" style="color: #e11d48; font-weight: 800; text-transform: uppercase; font-size: 0.78rem;">
+              <i class="fa-solid fa-heart"></i> Danh Sách Quan Tâm Của Bạn
+            </span>
+            <h1 class="section-title" style="font-size: 1.6rem; margin-top: 4px;">Tin đã lưu & Yêu thích</h1>
+            <p class="text-muted" style="font-size: 0.88rem;">Theo dõi biến động giá và liên hệ nhanh với người bán của các sản phẩm bạn quan tâm.</p>
+          </div>
+          
+          <!-- Filter Tabs -->
+          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <button class="tab-pill active" onclick="filterFavoriteCards('all', this)">Tất cả (<span id="countFavAll">4</span>)</button>
+            <button class="tab-pill" onclick="filterFavoriteCards('sell', this)">Cần bán</button>
+            <button class="tab-pill" onclick="filterFavoriteCards('trade', this)">Trao đổi</button>
+            <button class="tab-pill" onclick="filterFavoriteCards('give', this)">Tặng 0đ</button>
+          </div>
+        </div>
+
+        <!-- Favorites Cards Grid Container -->
+        <div id="favoritesListContainer" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px;">
+          
+          <!-- Card 1: Sony A6000 (Sell) -->
+          <div class="detail-card fav-item-card" data-trade-type="sell" id="favCard-1" style="margin: 0; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; position: relative;">
+            <div>
+              <div style="position: relative; height: 180px; border-radius: 12px; overflow: hidden; margin-bottom: 14px;">
+                <img src="images/camera.jpg" alt="Sony A6000" style="width: 100%; height: 100%; object-fit: cover;">
+                <span class="product-badge badge-sale" style="position: absolute; top: 10px; left: 10px;">Cần Bán</span>
+                <button type="button" class="btn-icon" onclick="removeFavoriteItem('favCard-1', 'Máy Ảnh Mirrorless Sony A6000')" title="Bỏ yêu thích" style="position: absolute; top: 10px; right: 10px; background: rgba(255,255,255,0.9); color: #e11d48; width: 34px; height: 34px;">
+                  <i class="fa-solid fa-heart"></i>
+                </button>
+              </div>
+              <h3 style="font-size: 1.05rem; font-weight: 800; color: var(--text-title); margin: 0 0 6px;">Máy Ảnh Mirrorless Sony A6000 + Lens Kit</h3>
+              <div style="font-size: 1.25rem; font-weight: 800; color: var(--primary); margin-bottom: 8px;">6.800.000đ</div>
+              <div style="font-size: 0.8rem; color: var(--text-muted); display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
+                <i class="fa-solid fa-location-dot text-coral"></i> Quận 3, TP. Hồ Chí Minh
+              </div>
+              <div style="font-size: 0.8rem; color: var(--text-muted); display: flex; align-items: center; gap: 6px;">
+                <i class="fa-solid fa-shield-check text-primary"></i> Người bán: Lê Hoàng Nam (5.0★)
+              </div>
+            </div>
+            
+            <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-light); display: flex; gap: 10px;">
+              <a href="products.html" class="btn btn-outline btn-sm" style="flex: 1; font-weight: 700;">
+                <i class="fa-solid fa-eye"></i> Xem tin
+              </a>
+              <button type="button" class="btn btn-primary btn-sm" onclick="showToast('Đang kết nối tin nhắn với người bán Lê Hoàng Nam...', 'fa-comments')" style="flex: 1; font-weight: 700;">
+                <i class="fa-solid fa-comment-dots"></i> Nhắn tin
+              </button>
+            </div>
+          </div>
+
+          <!-- Card 2: Laptop Dell XPS 13 (Trade) -->
+          <div class="detail-card fav-item-card" data-trade-type="trade" id="favCard-2" style="margin: 0; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; position: relative;">
+            <div>
+              <div style="position: relative; height: 180px; border-radius: 12px; overflow: hidden; margin-bottom: 14px;">
+                <img src="images/laptop.jpg" alt="Laptop Dell XPS" style="width: 100%; height: 100%; object-fit: cover;">
+                <span class="product-badge badge-trade" style="position: absolute; top: 10px; left: 10px;">Trao Đổi</span>
+                <button type="button" class="btn-icon" onclick="removeFavoriteItem('favCard-2', 'Laptop Dell XPS 13 Core i7')" title="Bỏ yêu thích" style="position: absolute; top: 10px; right: 10px; background: rgba(255,255,255,0.9); color: #e11d48; width: 34px; height: 34px;">
+                  <i class="fa-solid fa-heart"></i>
+                </button>
+              </div>
+              <h3 style="font-size: 1.05rem; font-weight: 800; color: var(--text-title); margin: 0 0 6px;">Laptop Dell XPS 13 Core i7 16GB RAM</h3>
+              <div style="font-size: 0.92rem; font-weight: 800; color: #1d4ed8; margin-bottom: 8px;">
+                <i class="fa-solid fa-arrows-rotate"></i> Đổi lấy iPad Pro M1 / MacBook
+              </div>
+              <div style="font-size: 0.8rem; color: var(--text-muted); display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
+                <i class="fa-solid fa-location-dot text-coral"></i> Cầu Giấy, Hà Nội
+              </div>
+              <div style="font-size: 0.8rem; color: var(--text-muted); display: flex; align-items: center; gap: 6px;">
+                <i class="fa-solid fa-shield-check text-primary"></i> Người bán: Trần Minh Đức (4.9★)
+              </div>
+            </div>
+            
+            <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-light); display: flex; gap: 10px;">
+              <a href="products.html" class="btn btn-outline btn-sm" style="flex: 1; font-weight: 700;">
+                <i class="fa-solid fa-eye"></i> Xem tin
+              </a>
+              <button type="button" class="btn btn-primary btn-sm" onclick="showToast('Đã gửi đề xuất trao đổi đến người bán!', 'fa-arrows-rotate')" style="flex: 1; font-weight: 700;">
+                <i class="fa-solid fa-handshake"></i> Đổi đồ
+              </button>
+            </div>
+          </div>
+
+          <!-- Card 3: Bộ Bàn Ghế Gỗ (Give 0đ) -->
+          <div class="detail-card fav-item-card" data-trade-type="give" id="favCard-3" style="margin: 0; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; position: relative;">
+            <div>
+              <div style="position: relative; height: 180px; border-radius: 12px; overflow: hidden; margin-bottom: 14px;">
+                <img src="images/blender.jpg" alt="Bộ Bàn Ghế Gỗ" style="width: 100%; height: 100%; object-fit: cover;">
+                <span class="product-badge" style="position: absolute; top: 10px; left: 10px; background: #16a34a; color: #fff; font-weight: 800;">Tặng 0đ</span>
+                <button type="button" class="btn-icon" onclick="removeFavoriteItem('favCard-3', 'Bộ Bàn Ghế Gỗ Thông Mini')" title="Bỏ yêu thích" style="position: absolute; top: 10px; right: 10px; background: rgba(255,255,255,0.9); color: #e11d48; width: 34px; height: 34px;">
+                  <i class="fa-solid fa-heart"></i>
+                </button>
+              </div>
+              <h3 style="font-size: 1.05rem; font-weight: 800; color: var(--text-title); margin: 0 0 6px;">Bộ Bàn Ghế Gỗ Thông Mini Học Tập</h3>
+              <div style="font-size: 1.25rem; font-weight: 800; color: #16a34a; margin-bottom: 8px;">Miễn Phí 0đ (Cho Tặng)</div>
+              <div style="font-size: 0.8rem; color: var(--text-muted); display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
+                <i class="fa-solid fa-location-dot text-coral"></i> Bình Thạnh, TP. Hồ Chí Minh
+              </div>
+              <div style="font-size: 0.8rem; color: var(--text-muted); display: flex; align-items: center; gap: 6px;">
+                <i class="fa-solid fa-shield-check text-primary"></i> Người tặng: Hoàng Thu Thảo (5.0★)
+              </div>
+            </div>
+            
+            <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-light); display: flex; gap: 10px;">
+              <a href="products.html" class="btn btn-outline btn-sm" style="flex: 1; font-weight: 700;">
+                <i class="fa-solid fa-eye"></i> Xem tin
+              </a>
+              <button type="button" class="btn btn-primary btn-sm" onclick="showToast('Đã gửi tin nhắn xin nhận món đồ 0đ đến chủ bài đăng!', 'fa-gift')" style="flex: 1; font-weight: 700; background: #16a34a; border-color: #16a34a;">
+                <i class="fa-solid fa-gift"></i> Nhận 0đ
+              </button>
+            </div>
+          </div>
+
+          <!-- Card 4: Bàn Phím Cơ DareU EK87 (Sell) -->
+          <div class="detail-card fav-item-card" data-trade-type="sell" id="favCard-4" style="margin: 0; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; position: relative;">
+            <div>
+              <div style="position: relative; height: 180px; border-radius: 12px; overflow: hidden; margin-bottom: 14px;">
+                <img src="images/iphone.jpg" alt="Bàn phím cơ" style="width: 100%; height: 100%; object-fit: cover;">
+                <span class="product-badge badge-sale" style="position: absolute; top: 10px; left: 10px;">Cần Bán</span>
+                <button type="button" class="btn-icon" onclick="removeFavoriteItem('favCard-4', 'Bàn Phím Cơ DareU EK87 RGB')" title="Bỏ yêu thích" style="position: absolute; top: 10px; right: 10px; background: rgba(255,255,255,0.9); color: #e11d48; width: 34px; height: 34px;">
+                  <i class="fa-solid fa-heart"></i>
+                </button>
+              </div>
+              <h3 style="font-size: 1.05rem; font-weight: 800; color: var(--text-title); margin: 0 0 6px;">Bàn Phím Cơ DareU EK87 Brown Switch</h3>
+              <div style="font-size: 1.25rem; font-weight: 800; color: var(--primary); margin-bottom: 8px;">380.000đ <span style="font-size: 0.85rem; color: #94a3b8; text-decoration: line-through; font-weight: 600;">650.000đ</span></div>
+              <div style="font-size: 0.8rem; color: var(--text-muted); display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
+                <i class="fa-solid fa-location-dot text-coral"></i> Đống Đa, Hà Nội
+              </div>
+              <div style="font-size: 0.8rem; color: var(--text-muted); display: flex; align-items: center; gap: 6px;">
+                <i class="fa-solid fa-shield-check text-primary"></i> Người bán: Vũ Minh Tuấn (4.8★)
+              </div>
+            </div>
+            
+            <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-light); display: flex; gap: 10px;">
+              <a href="products.html" class="btn btn-outline btn-sm" style="flex: 1; font-weight: 700;">
+                <i class="fa-solid fa-eye"></i> Xem tin
+              </a>
+              <button type="button" class="btn btn-primary btn-sm" onclick="showToast('Đang kết nối tin nhắn với người bán Vũ Minh Tuấn...', 'fa-comments')" style="flex: 1; font-weight: 700;">
+                <i class="fa-solid fa-comment-dots"></i> Nhắn tin
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Empty State (Shown when no favorites remain) -->
+        <div id="favoritesEmptyState" style="display: none; text-align: center; padding: 60px 20px; background: #ffffff; border-radius: 16px; border: 1.5px dashed var(--border-color); margin-top: 10px;">
+          <div style="width: 80px; height: 80px; border-radius: 50%; background: #fff1f2; color: #e11d48; font-size: 36px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 16px;">
+            <i class="fa-regular fa-heart"></i>
+          </div>
+          <h3 style="font-size: 1.25rem; font-weight: 800; color: var(--text-title); margin-bottom: 8px;">Danh sách yêu thích trống</h3>
+          <p style="font-size: 0.88rem; color: var(--text-muted); max-width: 460px; margin: 0 auto 20px;">
+            Bạn chưa lưu sản phẩm nào. Hãy bấm biểu tượng trái tim khi lướt chợ để lưu lại các món đồ ưng ý và so sánh giá nhé!
+          </p>
+          <a href="market.html" class="btn btn-primary" style="font-weight: 700; padding: 10px 24px;">
+            <i class="fa-solid fa-store"></i> Khám phá Chợ đồ cũ ngay
+          </a>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== FOOTER (UNIFIED) ==================== -->
+  <footer class="footer-main">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a href="index.html" class="logo">
+            <div class="logo-badge"><i class="fa-solid fa-leaf"></i></div>
+            <div class="logo-text-group">
+              <span class="logo-title">ReMarket</span>
+              <span class="logo-tagline">Trao đổi đồ cũ - Lan tỏa giá trị</span>
+            </div>
+          </a>
+          <p class="footer-desc">
+            Nền tảng mua bán & trao đổi đồ cũ thế hệ mới. Đơn giản, an toàn, minh bạch và thúc đẩy lối sống tiêu dùng bền vững.
+          </p>
+          <div class="footer-social-links">
+            <a href="#" class="footer-social-btn" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
+            <a href="#" class="footer-social-btn" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
+            <a href="#" class="footer-social-btn" aria-label="TikTok"><i class="fa-brands fa-tiktok"></i></a>
+            <a href="#" class="footer-social-btn" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="footer-col-title">Về chúng tôi</h4>
+          <ul class="footer-links-list">
+            <li class="footer-link-item"><a href="index.html">Trang chủ</a></li>
+            <li class="footer-link-item"><a href="market.html">Chợ đồ cũ</a></li>
+            <li class="footer-link-item"><a href="eco-rewards.html">Chương trình Eco</a></li>
+            <li class="footer-link-item"><a href="wallet.html">Chính sách Ví & Nạp rút</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="footer-col-title">Hỗ trợ khách hàng</h4>
+          <ul class="footer-links-list">
+            <li class="footer-link-item"><a href="#">Trung tâm trợ giúp</a></li>
+            <li class="footer-link-item"><a href="post-product.html">Hướng dẫn đăng tin</a></li>
+            <li class="footer-link-item"><a href="#">Quy tắc an toàn</a></li>
+            <li class="footer-link-item"><a href="#">Báo cáo vi phạm</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="footer-col-title">Đăng ký nhận tin</h4>
+          <p class="footer-desc" style="margin-bottom: 16px;">Nhận thông báo về đồ hiếm và mẹo sống xanh.</p>
+          <form class="newsletter-form-group" onsubmit="return false;">
+            <div class="newsletter-input-wrap">
+              <input type="email" class="newsletter-input" placeholder="Nhập email...">
+              <button class="newsletter-submit-btn">Đăng ký</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <p>&copy; 2026 ReMarket. Bảo lưu mọi quyền.</p>
+        <div class="footer-eco-badge">
+          <i class="fa-solid fa-seedling"></i> Vì một cộng đồng tiêu dùng xanh & bền vững
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast-container" id="toastContainer"></div>
+</body>
+</html>

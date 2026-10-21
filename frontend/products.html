@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tất Cả Sản Phẩm - ReMarket | Mua Bán & Trao Đổi Đồ Cũ Uy Tín</title>
+  <meta name="description" content="Khám phá hàng ngàn món đồ cũ công nghệ, thời trang, sách cũ, gia dụng đã qua kiểm duyệt an toàn, giá tốt và hỗ trợ trao đổi tại ReMarket.">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="js/config/api.js"></script>
+  <script src="js/services/api.js"></script>
+  <script src="js/main.js" defer></script>
+</head>
+<body>
+
+  <!-- ==================== HEADER (UNIFIED) ==================== -->
+  <header class="header-wrapper">
+    <!-- Top Bar -->
+    <div class="container header-top">
+      <a href="index.html" class="logo">
+        <div class="logo-badge"><i class="fa-solid fa-leaf"></i></div>
+        <div class="logo-text-group">
+          <span class="logo-title">ReMarket</span>
+          <span class="logo-tagline">Trao đổi đồ cũ - Lan tỏa giá trị</span>
+        </div>
+      </a>
+
+      <!-- Search Form -->
+      <form class="header-search-form" id="headerSearchForm" onsubmit="return false;">
+        <input 
+          type="text" 
+          class="header-search-input" 
+          id="headerSearchInput" 
+          placeholder="Tìm kiếm sản phẩm, danh mục, người bán..."
+          autocomplete="off"
+        >
+        <button type="submit" class="header-search-btn" aria-label="Tìm kiếm">
+          <i class="fa-solid fa-magnifying-glass"></i>
+        </button>
+      </form>
+
+      <!-- User Actions (Dynamic Auth Controlled) -->
+      <div class="header-actions">
+        <a href="auth.html" class="btn btn-outline"><i class="fa-regular fa-user"></i> Đăng nhập</a>
+        <a href="auth.html" class="btn btn-primary">Đăng ký</a>
+      </div>
+    </div>
+
+    <!-- Sub Navigation -->
+    <div class="header-subnav">
+      <div class="container subnav-container">
+        <nav class="nav-menu">
+          <a href="index.html" class="nav-item"><i class="fa-solid fa-house"></i> Trang chủ</a>
+          <a href="products.html" class="nav-item active"><i class="fa-solid fa-boxes-stacked"></i> Sản phẩm</a>
+          <a href="market.html" class="nav-item"><i class="fa-solid fa-store"></i> Chợ Mua Bán & Trao Đổi</a>
+          <a href="my-posts.html" class="nav-item"><i class="fa-solid fa-list-check"></i> Quản lý tin đăng</a>
+          <a href="wallet.html" class="nav-item"><i class="fa-solid fa-wallet"></i> Ví ReMarket</a>
+          <a href="eco-rewards.html" class="nav-item"><i class="fa-solid fa-award"></i> Điểm Eco & Quà</a>
+        </nav>
+        <div class="subnav-badges">
+          <div class="subnav-badge-item"><i class="fa-solid fa-shield-check text-primary"></i> 100% Xác thực</div>
+          <div class="subnav-badge-item"><i class="fa-solid fa-seedling text-primary"></i> Trao đổi xanh 24/7</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CATALOG CONTENT ==================== -->
+  <main class="container catalog-page-container">
+    
+    <!-- Breadcrumb Bar -->
+    <div class="breadcrumb-bar">
+      <a href="index.html"><i class="fa-solid fa-house"></i> Trang chủ</a>
+      <i class="fa-solid fa-chevron-right"></i>
+      <span class="current-crumb">Tất cả sản phẩm</span>
+    </div>
+
+    <!-- 2-Column Catalog Layout -->
+    <div class="catalog-layout">
+
+      <!-- ==================== LEFT FILTER SIDEBAR ==================== -->
+      <aside class="filter-sidebar" id="filterSidebar">
+        <div class="filter-sidebar-head">
+          <div class="filter-sidebar-title">
+            <i class="fa-solid fa-filter text-primary"></i> Bộ lọc tìm kiếm
+          </div>
+          <button type="button" class="btn-reset-filters" id="btnResetCatalogFilters" title="Đặt lại bộ lọc">
+            <i class="fa-solid fa-rotate-left"></i> Đặt lại
+          </button>
+        </div>
+
+        <!-- Filter 1: Danh Mục -->
+        <div class="filter-group">
+          <div class="filter-group-title">
+            <span>Danh mục sản phẩm</span>
+            <i class="fa-solid fa-chevron-down" style="font-size: 0.75rem; color: var(--text-muted);"></i>
+          </div>
+          <div class="filter-options-list">
+            <label class="filter-checkbox-label">
+              <input type="radio" name="catFilter" value="all" checked>
+              <span>Tất cả danh mục</span>
+              <span class="filter-count-badge">12</span>
+            </label>
+            <label class="filter-checkbox-label">
+              <input type="radio" name="catFilter" value="electronics">
+              <span>Điện tử & Công nghệ</span>
+              <span class="filter-count-badge">5</span>
+            </label>
+            <label class="filter-checkbox-label">
+              <input type="radio" name="catFilter" value="fashion">
+              <span>Thời trang & Phụ kiện</span>
+              <span class="filter-count-badge">3</span>
+            </label>
+            <label class="filter-checkbox-label">
+              <input type="radio" name="catFilter" value="books">
+              <span>Sách & Tri thức</span>
+              <span class="filter-count-badge">1</span>
+            </label>
+            <label class="filter-checkbox-label">
+              <input type="radio" name="catFilter" value="home">
+              <span>Đồ gia dụng & Đời sống</span>
+              <span class="filter-count-badge">2</span>
+            </label>
+            <label class="filter-checkbox-label">
+              <input type="radio" name="catFilter" value="toys">
+              <span>Đồ chơi & Trẻ em</span>
+              <span class="filter-count-badge">1</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Filter 2: Hình Thức Giao Dịch -->
+        <div class="filter-group">
+          <div class="filter-group-title">
+            <span>Hình thức giao dịch</span>
+          </div>
+          <div class="filter-options-list">
+            <label class="filter-checkbox-label">
+              <input type="radio" name="tradeTypeFilter" value="all" checked>
+              <span>Tất cả hình thức</span>
+            </label>
+            <label class="filter-checkbox-label">
+              <input type="radio" name="tradeTypeFilter" value="sale">
+              <span>🟢 Đang mở bán</span>
+            </label>
+            <label class="filter-checkbox-label">
+              <input type="radio" name="tradeTypeFilter" value="exchange">
+              <span>🔄 Cần trao đổi đồ</span>
+            </label>
+            <label class="filter-checkbox-label">
+              <input type="radio" name="tradeTypeFilter" value="giveaway">
+              <span>🎁 Cho tặng 0đ</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Filter 3: Mức Giá -->
+        <div class="filter-group">
+          <div class="filter-group-title">
+            <span>Khoảng giá</span>
+          </div>
+          <div class="filter-options-list">
+            <label class="filter-checkbox-label">
+              <input type="radio" name="priceRangeFilter" value="all" checked>
+              <span>Tất cả mức giá</span>
+            </label>
+            <label class="filter-checkbox-label">
+              <input type="radio" name="priceRangeFilter" value="under500k">
+              <span>Dưới 500.000đ</span>
+            </label>
+            <label class="filter-checkbox-label">
+              <input type="radio" name="priceRangeFilter" value="500k-2m">
+              <span>500.000đ - 2 triệu</span>
+            </label>
+            <label class="filter-checkbox-label">
+              <input type="radio" name="priceRangeFilter" value="2m-10m">
+              <span>2 triệu - 10 triệu</span>
+            </label>
+            <label class="filter-checkbox-label">
+              <input type="radio" name="priceRangeFilter" value="above10m">
+              <span>Trên 10 triệu</span>
+            </label>
+          </div>
+
+          <div style="margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border-light);">
+            <div class="price-inputs-row">
+              <input type="number" class="price-range-input" id="minPriceInput" placeholder="Từ đ" min="0">
+              <span>-</span>
+              <input type="number" class="price-range-input" id="maxPriceInput" placeholder="Đến đ" min="0">
+            </div>
+            <button type="button" class="btn-apply-price" id="btnApplyCustomPrice">Áp dụng giá</button>
+          </div>
+        </div>
+
+        <!-- Filter 4: Tình Trạng -->
+        <div class="filter-group">
+          <div class="filter-group-title">
+            <span>Tình trạng món đồ</span>
+          </div>
+          <div class="filter-options-list">
+            <label class="filter-checkbox-label">
+              <input type="radio" name="conditionFilter" value="all" checked>
+              <span>Mọi tình trạng</span>
+            </label>
+            <label class="filter-checkbox-label">
+              <input type="radio" name="conditionFilter" value="new99">
+              <span>Mới 99% (Like New)</span>
+            </label>
+            <label class="filter-checkbox-label">
+              <input type="radio" name="conditionFilter" value="good">
+              <span>Đã qua sử dụng (Tốt)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Filter 5: Khu Vực -->
+        <div class="filter-group">
+          <div class="filter-group-title">
+            <span>Khu vực</span>
+          </div>
+          <div class="filter-options-list">
+            <label class="filter-checkbox-label">
+              <input type="radio" name="locationFilter" value="all" checked>
+              <span>Toàn quốc</span>
+            </label>
+            <label class="filter-checkbox-label">
+              <input type="radio" name="locationFilter" value="hanoi">
+              <span>Hà Nội</span>
+            </label>
+            <label class="filter-checkbox-label">
+              <input type="radio" name="locationFilter" value="hcm">
+              <span>TP. Hồ Chí Minh</span>
+            </label>
+            <label class="filter-checkbox-label">
+              <input type="radio" name="locationFilter" value="danang">
+              <span>Đà Nẵng</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Filter 6: Uy Tín Người Bán -->
+        <div class="filter-group">
+          <div class="filter-group-title">
+            <span>Chứng thực</span>
+          </div>
+          <div class="filter-options-list">
+            <label class="filter-checkbox-label">
+              <input type="checkbox" id="checkVerifiedOnly">
+              <span><i class="fa-solid fa-circle-check text-primary"></i> Đã xác thực CCCD</span>
+            </label>
+          </div>
+        </div>
+
+      </aside>
+
+      <!-- ==================== RIGHT MAIN CONTENT AREA ==================== -->
+      <section class="catalog-main-area">
+        
+        <!-- Top Controls Bar -->
+        <div class="catalog-top-controls">
+          <div class="catalog-count-text">
+            Tìm thấy <strong id="catalogResultCount">12</strong> sản phẩm phù hợp
+          </div>
+
+          <div class="catalog-sort-group">
+            <label for="catalogSortSelect" style="font-size: 0.86rem; color: var(--text-muted); font-weight: 600;">Sắp xếp theo:</label>
+            <select class="catalog-sort-select" id="catalogSortSelect">
+              <option value="newest">Mới nhất</option>
+              <option value="price-asc">Giá: Thấp đến Cao</option>
+              <option value="price-desc">Giá: Cao đến Thấp</option>
+              <option value="favorites">Yêu thích nhất</option>
+            </select>
+
+            <!-- Grid / List View Toggle -->
+            <div class="view-mode-toggle">
+              <button type="button" class="btn-view-mode active" id="btnViewGrid" title="Chế độ Lưới"><i class="fa-solid fa-grid-2"></i></button>
+              <button type="button" class="btn-view-mode" id="btnViewList" title="Chế độ Danh sách"><i class="fa-solid fa-list"></i></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Filter Tags (Dynamically Rendered) -->
+        <div class="active-filter-tags-bar" id="catalogActiveTagsBar">
+          <!-- Active filter pills populated by JS -->
+        </div>
+
+        <!-- Product Grid (4 columns) -->
+        <div class="catalog-products-grid" id="catalogProductGrid">
+          
+          <!-- Card 1: Laptop Dell -->
+          <div class="product-card" data-category="electronics" data-trade-type="sale" data-price="18200000" data-condition="new99" data-location="hanoi" data-verified="true">
+            <div class="product-img-wrap">
+              <div class="product-tags">
+                <span class="tag-badge tag-sale">🟢 Bán</span>
+                <span class="tag-badge tag-condition">Like New 99%</span>
+              </div>
+              <button class="btn-fav-toggle" aria-label="Yêu thích"><i class="fa-regular fa-heart"></i></button>
+              <img src="images/laptop.jpg" alt="Laptop Dell XPS 13" class="product-img">
+            </div>
+            <div class="product-content">
+              <a href="product-detail.html" class="product-title">Laptop Dell XPS 13 9310 Intel i7 Gen 11 16GB RAM 512GB SSD</a>
+              <div class="product-price-row">
+                <span class="product-price">18.200.000đ</span>
+                <span class="product-price-original">26.500.000đ</span>
+              </div>
+              <div class="product-meta-row">
+                <span><i class="fa-solid fa-circle-check text-primary"></i> Đã xác thực</span>
+                <span><i class="fa-solid fa-location-dot text-primary"></i> Hà Nội</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 2: iPhone 12 Pro Max -->
+          <div class="product-card" data-category="electronics" data-trade-type="sale" data-price="12500000" data-condition="good" data-location="hcm" data-verified="true">
+            <div class="product-img-wrap">
+              <div class="product-tags">
+                <span class="tag-badge tag-sale">🟢 Bán</span>
+                <span class="tag-badge tag-condition">Pin 88%</span>
+              </div>
+              <button class="btn-fav-toggle" aria-label="Yêu thích"><i class="fa-regular fa-heart"></i></button>
+              <img src="images/iphone.jpg" alt="iPhone 12 Pro Max" class="product-img">
+            </div>
+            <div class="product-content">
+              <a href="product-detail.html" class="product-title">iPhone 12 Pro Max 128GB Xanh Pacific Bản VN/A Máy Đẹp Kèm Sạc</a>
+              <div class="product-price-row">
+                <span class="product-price">12.500.000đ</span>
+                <span class="product-price-original">17.000.000đ</span>
+              </div>
+              <div class="product-meta-row">
+                <span><i class="fa-solid fa-circle-check text-primary"></i> Đã xác thực</span>
+                <span><i class="fa-solid fa-location-dot text-primary"></i> TP.HCM</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 3: Máy ảnh Sony -->
+          <div class="product-card" data-category="electronics" data-trade-type="exchange" data-price="6800000" data-condition="good" data-location="danang" data-verified="true">
+            <div class="product-img-wrap">
+              <div class="product-tags">
+                <span class="tag-badge tag-exchange">🔄 Trao đổi</span>
+                <span class="tag-badge tag-condition">Body + Lens</span>
+              </div>
+              <button class="btn-fav-toggle" aria-label="Yêu thích"><i class="fa-regular fa-heart"></i></button>
+              <img src="images/camera.jpg" alt="Máy ảnh Sony A6000" class="product-img">
+            </div>
+            <div class="product-content">
+              <a href="product-detail.html" class="product-title">Máy ảnh Sony Alpha A6000 Kèm Lens Kit 16-50mm Chụp Nét</a>
+              <div class="product-price-row">
+                <span class="product-price text-exchange">Đổi Laptop / Tablet</span>
+              </div>
+              <div class="product-meta-row">
+                <span><i class="fa-solid fa-arrows-rotate text-exchange"></i> Cần trao đổi</span>
+                <span><i class="fa-solid fa-location-dot text-primary"></i> Đà Nẵng</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 4: Sách khởi nghiệp -->
+          <div class="product-card" data-category="books" data-trade-type="giveaway" data-price="0" data-condition="good" data-location="hcm" data-verified="true">
+            <div class="product-img-wrap">
+              <div class="product-tags">
+                <span class="tag-badge tag-giveaway">🎁 Cho tặng</span>
+                <span class="tag-badge tag-condition">Còn mới</span>
+              </div>
+              <button class="btn-fav-toggle" aria-label="Yêu thích"><i class="fa-regular fa-heart"></i></button>
+              <img src="images/book.jpg" alt="Sách cũ" class="product-img">
+            </div>
+            <div class="product-content">
+              <a href="product-detail.html" class="product-title">Bộ 10 cuốn sách Khởi Nghiệp Tinh Gọn & Tư Duy Thiết Kế Sáng Tạo</a>
+              <div class="product-price-row">
+                <span class="product-price text-giveaway">0đ (Tặng miễn phí)</span>
+              </div>
+              <div class="product-meta-row">
+                <span><i class="fa-solid fa-gift text-giveaway"></i> Cho tặng 0đ</span>
+                <span><i class="fa-solid fa-location-dot text-primary"></i> TP.HCM</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 5: Áo khoác gió -->
+          <div class="product-card" data-category="fashion" data-trade-type="sale" data-price="450000" data-condition="good" data-location="hanoi" data-verified="false">
+            <div class="product-img-wrap">
+              <div class="product-tags">
+                <span class="tag-badge tag-sale">🟢 Bán</span>
+                <span class="tag-badge tag-condition">Size L</span>
+              </div>
+              <button class="btn-fav-toggle" aria-label="Yêu thích"><i class="fa-regular fa-heart"></i></button>
+              <img src="images/jacket.jpg" alt="Áo khoác gió" class="product-img">
+            </div>
+            <div class="product-content">
+              <a href="product-detail.html" class="product-title">Áo khoác gió thể thao The North Face DryVent chống thấm nước</a>
+              <div class="product-price-row">
+                <span class="product-price">450.000đ</span>
+                <span class="product-price-original">1.200.000đ</span>
+              </div>
+              <div class="product-meta-row">
+                <span><i class="fa-regular fa-heart"></i> 18 thích</span>
+                <span><i class="fa-solid fa-location-dot text-primary"></i> Hà Nội</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 6: Máy xay sinh tố -->
+          <div class="product-card" data-category="home" data-trade-type="sale" data-price="380000" data-condition="good" data-location="hcm" data-verified="true">
+            <div class="product-img-wrap">
+              <div class="product-tags">
+                <span class="tag-badge tag-sale">🟢 Bán</span>
+                <span class="tag-badge tag-condition">Cối thủy tinh</span>
+              </div>
+              <button class="btn-fav-toggle" aria-label="Yêu thích"><i class="fa-regular fa-heart"></i></button>
+              <img src="images/blender.jpg" alt="Máy xay sinh tố" class="product-img">
+            </div>
+            <div class="product-content">
+              <a href="product-detail.html" class="product-title">Máy xay sinh tố đa năng Philips công suất 600W lưỡi dao inox sắc bén</a>
+              <div class="product-price-row">
+                <span class="product-price">380.000đ</span>
+                <span class="product-price-original">750.000đ</span>
+              </div>
+              <div class="product-meta-row">
+                <span><i class="fa-solid fa-circle-check text-primary"></i> Đã xác thực</span>
+                <span><i class="fa-solid fa-location-dot text-primary"></i> TP.HCM</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 7: Giày sneaker -->
+          <div class="product-card" data-category="fashion" data-trade-type="sale" data-price="520000" data-condition="new99" data-location="hcm" data-verified="true">
+            <div class="product-img-wrap">
+              <div class="product-tags">
+                <span class="tag-badge tag-sale">🟢 Bán</span>
+                <span class="tag-badge tag-condition">Size 42</span>
+              </div>
+              <button class="btn-fav-toggle" aria-label="Yêu thích"><i class="fa-regular fa-heart"></i></button>
+              <img src="images/shoes.jpg" alt="Giày sneaker" class="product-img">
+            </div>
+            <div class="product-content">
+              <a href="product-detail.html" class="product-title">Giày sneaker trắng da thật dáng Retro Vintage đế êm ôm chân</a>
+              <div class="product-price-row">
+                <span class="product-price">520.000đ</span>
+                <span class="product-price-original">950.000đ</span>
+              </div>
+              <div class="product-meta-row">
+                <span><i class="fa-solid fa-circle-check text-primary"></i> Đã xác thực</span>
+                <span><i class="fa-solid fa-location-dot text-primary"></i> TP.HCM</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 8: Bàn phím cơ -->
+          <div class="product-card" data-category="electronics" data-trade-type="sale" data-price="1100000" data-condition="new99" data-location="hanoi" data-verified="true">
+            <div class="product-img-wrap">
+              <div class="product-tags">
+                <span class="tag-badge tag-sale">🟢 Bán</span>
+                <span class="tag-badge tag-condition">Gateron Brown</span>
+              </div>
+              <button class="btn-fav-toggle" aria-label="Yêu thích"><i class="fa-regular fa-heart"></i></button>
+              <img src="images/keyboard.jpg" alt="Bàn phím cơ" class="product-img">
+            </div>
+            <div class="product-content">
+              <a href="product-detail.html" class="product-title">Bàn phím cơ không dây Bluetooth RGB Led 87 phím cực êm</a>
+              <div class="product-price-row">
+                <span class="product-price">1.100.000đ</span>
+                <span class="product-price-original">1.700.000đ</span>
+              </div>
+              <div class="product-meta-row">
+                <span><i class="fa-solid fa-circle-check text-primary"></i> Đã xác thực</span>
+                <span><i class="fa-solid fa-location-dot text-primary"></i> Hà Nội</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 9: Đồng hồ nam -->
+          <div class="product-card" data-category="fashion" data-trade-type="exchange" data-price="1500000" data-condition="good" data-location="danang" data-verified="true">
+            <div class="product-img-wrap">
+              <div class="product-tags">
+                <span class="tag-badge tag-exchange">🔄 Trao đổi</span>
+                <span class="tag-badge tag-condition">Dây da bò</span>
+              </div>
+              <button class="btn-fav-toggle" aria-label="Yêu thích"><i class="fa-regular fa-heart"></i></button>
+              <img src="images/watch.jpg" alt="Đồng hồ nam" class="product-img">
+            </div>
+            <div class="product-content">
+              <a href="product-detail.html" class="product-title">Đồng hồ nam máy cơ tự động dây da phong cách Classic chống nước 5ATM</a>
+              <div class="product-price-row">
+                <span class="product-price text-exchange">Đổi tai nghe bluetooth</span>
+              </div>
+              <div class="product-meta-row">
+                <span><i class="fa-solid fa-arrows-rotate text-exchange"></i> Cần trao đổi</span>
+                <span><i class="fa-solid fa-location-dot text-primary"></i> Đà Nẵng</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 10: Tai nghe Bluetooth ANC -->
+          <div class="product-card" data-category="electronics" data-trade-type="sale" data-price="890000" data-condition="new99" data-location="hanoi" data-verified="true">
+            <div class="product-img-wrap">
+              <div class="product-tags">
+                <span class="tag-badge tag-sale">🟢 Bán</span>
+                <span class="tag-badge tag-condition">Âm thanh Hi-Res</span>
+              </div>
+              <button class="btn-fav-toggle" aria-label="Yêu thích"><i class="fa-regular fa-heart"></i></button>
+              <img src="images/headphones.jpg" alt="Tai nghe bluetooth" class="product-img">
+            </div>
+            <div class="product-content">
+              <a href="product-detail.html" class="product-title">Tai nghe chụp tai Bluetooth khử tiếng ồn chủ động ANC pin 30 giờ</a>
+              <div class="product-price-row">
+                <span class="product-price">890.000đ</span>
+                <span class="product-price-original">1.800.000đ</span>
+              </div>
+              <div class="product-meta-row">
+                <span><i class="fa-solid fa-circle-check text-primary"></i> Đã xác thực</span>
+                <span><i class="fa-solid fa-location-dot text-primary"></i> Hà Nội</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 11: Cây cảnh để bàn -->
+          <div class="product-card" data-category="home" data-trade-type="giveaway" data-price="0" data-condition="good" data-location="hcm" data-verified="true">
+            <div class="product-img-wrap">
+              <div class="product-tags">
+                <span class="tag-badge tag-giveaway">🎁 Cho tặng</span>
+                <span class="tag-badge tag-condition">Sống khỏe</span>
+              </div>
+              <button class="btn-fav-toggle" aria-label="Yêu thích"><i class="fa-regular fa-heart"></i></button>
+              <img src="images/plant.jpg" alt="Cây cảnh để bàn" class="product-img">
+            </div>
+            <div class="product-content">
+              <a href="product-detail.html" class="product-title">Chậu cây kim ngân phong thủy để bàn lọc không khí kèm chậu gốm</a>
+              <div class="product-price-row">
+                <span class="product-price text-giveaway">0đ (Tặng bạn yêu cây)</span>
+              </div>
+              <div class="product-meta-row">
+                <span><i class="fa-solid fa-gift text-giveaway"></i> Cho tặng 0đ</span>
+                <span><i class="fa-solid fa-location-dot text-primary"></i> TP.HCM</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 12: Đồ chơi LEGO -->
+          <div class="product-card" data-category="toys" data-trade-type="sale" data-price="350000" data-condition="good" data-location="hcm" data-verified="true">
+            <div class="product-img-wrap">
+              <div class="product-tags">
+                <span class="tag-badge tag-sale">🟢 Bán</span>
+                <span class="tag-badge tag-condition">Đầy đủ mảnh</span>
+              </div>
+              <button class="btn-fav-toggle" aria-label="Yêu thích"><i class="fa-regular fa-heart"></i></button>
+              <img src="images/toy.jpg" alt="Đồ chơi Lego" class="product-img">
+            </div>
+            <div class="product-content">
+              <a href="product-detail.html" class="product-title">Bộ đồ chơi lắp ráp mô hình trực thăng cứu hộ 450 mảnh ghép kèm sách hướng dẫn</a>
+              <div class="product-price-row">
+                <span class="product-price">350.000đ</span>
+                <span class="product-price-original">720.000đ</span>
+              </div>
+              <div class="product-meta-row">
+                <span><i class="fa-solid fa-circle-check text-primary"></i> Đã xác thực</span>
+                <span><i class="fa-solid fa-location-dot text-primary"></i> TP.HCM</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Pagination Bar -->
+        <div class="pagination-bar" id="catalogPagination">
+          <button type="button" class="page-btn disabled" aria-label="Trang trước"><i class="fa-solid fa-chevron-left"></i></button>
+          <button type="button" class="page-btn active">1</button>
+          <button type="button" class="page-btn">2</button>
+          <button type="button" class="page-btn">3</button>
+          <button type="button" class="page-btn" aria-label="Trang sau"><i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+
+      </section>
+    </div>
+
+  </main>
+
+  <!-- ==================== FOOTER (UNIFIED) ==================== -->
+  <footer class="footer-main">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a href="index.html" class="logo">
+            <div class="logo-badge"><i class="fa-solid fa-leaf"></i></div>
+            <div class="logo-text-group">
+              <span class="logo-title">ReMarket</span>
+              <span class="logo-tagline">Trao đổi đồ cũ - Lan tỏa giá trị</span>
+            </div>
+          </a>
+          <p class="footer-desc">
+            Nền tảng mua bán & trao đổi đồ cũ thế hệ mới. Đơn giản, an toàn, minh bạch và thúc đẩy lối sống tiêu dùng bền vững.
+          </p>
+          <div class="footer-social-links">
+            <a href="#" class="footer-social-btn" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
+            <a href="#" class="footer-social-btn" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
+            <a href="#" class="footer-social-btn" aria-label="TikTok"><i class="fa-brands fa-tiktok"></i></a>
+            <a href="#" class="footer-social-btn" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="footer-col-title">Về chúng tôi</h4>
+          <ul class="footer-links-list">
+            <li class="footer-link-item"><a href="index.html">Trang chủ</a></li>
+            <li class="footer-link-item"><a href="market.html">Chợ đồ cũ</a></li>
+            <li class="footer-link-item"><a href="#">Quy chế hoạt động</a></li>
+            <li class="footer-link-item"><a href="#">Chính sách bảo mật</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="footer-col-title">Hỗ trợ khách hàng</h4>
+          <ul class="footer-links-list">
+            <li class="footer-link-item"><a href="#">Trung tâm trợ giúp</a></li>
+            <li class="footer-link-item"><a href="post-product.html">Hướng dẫn đăng tin</a></li>
+            <li class="footer-link-item"><a href="#">Quy tắc an toàn</a></li>
+            <li class="footer-link-item"><a href="#">Báo cáo vi phạm</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="footer-col-title">Đăng ký nhận tin</h4>
+          <p class="footer-desc" style="margin-bottom: 16px;">Nhận thông báo về đồ hiếm và mẹo sống xanh.</p>
+          <form class="newsletter-form-group" onsubmit="return false;">
+            <div class="newsletter-input-wrap">
+              <input type="email" class="newsletter-input" placeholder="Nhập email...">
+              <button class="newsletter-submit-btn">Đăng ký</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <p>&copy; 2026 ReMarket. Bảo lưu mọi quyền.</p>
+        <div class="footer-eco-badge">
+          <i class="fa-solid fa-seedling"></i> Vì một cộng đồng tiêu dùng xanh & bền vững
+        </div>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

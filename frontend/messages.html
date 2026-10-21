@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tin Nhắn & Trao Đổi Sản Phẩm - ReMarket</title>
+  <meta name="description" content="Kênh trao đổi, đàm phán trực tiếp giữa Người mua và Người bán đồ cũ trên ReMarket.">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="js/config/api.js"></script>
+  <script src="js/services/api.js"></script>
+  <script src="js/main.js" defer></script>
+  <style>
+    .messages-layout {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+      height: calc(100vh - 170px);
+      min-height: 580px;
+      margin-top: 16px;
+      margin-bottom: 30px;
+    }
+    @media (max-width: 900px) {
+      .messages-layout {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+    }
+    .conv-list-panel {
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+    .conv-chat-panel {
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+    .conv-item-card {
+      padding: 14px 16px;
+      border-bottom: 1px solid #f1f5f9;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      position: relative;
+    }
+    .conv-item-card:hover {
+      background: #f8fafc;
+    }
+    .conv-item-card.active {
+      background: #f0fdf4;
+      border-left: 4px solid var(--primary);
+    }
+    .msg-bubble-me {
+      background: var(--primary);
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 16px 16px 4px 16px;
+      max-width: 75%;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+    .msg-bubble-other {
+      background: #ffffff;
+      color: var(--text-title);
+      padding: 10px 16px;
+      border-radius: 16px 16px 16px 4px;
+      max-width: 75%;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+    .quick-chip {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #475569;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+    .quick-chip:hover {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== HEADER (UNIFIED) ==================== -->
+  <header class="header-wrapper">
+    <div class="container header-top">
+      <a href="index.html" class="logo">
+        <div class="logo-badge"><i class="fa-solid fa-leaf"></i></div>
+        <div class="logo-text-group">
+          <span class="logo-title">ReMarket</span>
+          <span class="logo-tagline">Trao đổi đồ cũ - Lan tỏa giá trị</span>
+        </div>
+      </a>
+
+      <!-- Search Form -->
+      <form class="header-search-form" id="headerSearchForm" onsubmit="return false;">
+        <input 
+          type="text" 
+          class="header-search-input" 
+          id="headerSearchInput" 
+          placeholder="Tìm kiếm sản phẩm, danh mục, người bán..."
+          autocomplete="off"
+        >
+        <button type="submit" class="header-search-btn" aria-label="Tìm kiếm">
+          <i class="fa-solid fa-magnifying-glass"></i>
+        </button>
+      </form>
+
+      <div class="header-actions">
+        <a href="profile.html" class="btn btn-outline"><i class="fa-regular fa-user"></i> Tài khoản của tôi</a>
+        <a href="post-product.html" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Đăng tin mới</a>
+      </div>
+    </div>
+
+    <!-- Sub Navigation -->
+    <div class="header-subnav">
+      <div class="container subnav-container">
+        <nav class="nav-menu">
+          <a href="index.html" class="nav-item"><i class="fa-solid fa-house"></i> Trang chủ</a>
+          <a href="products.html" class="nav-item"><i class="fa-solid fa-boxes-stacked"></i> Sản phẩm</a>
+          <a href="market.html" class="nav-item"><i class="fa-solid fa-store"></i> Chợ Mua Bán & Trao Đổi</a>
+          <a href="my-posts.html" class="nav-item"><i class="fa-solid fa-list-check"></i> Quản lý tin đăng</a>
+          <a href="messages.html" class="nav-item active"><i class="fa-regular fa-comments"></i> Tin nhắn & Đàm phán</a>
+          <a href="wallet.html" class="nav-item"><i class="fa-solid fa-wallet"></i> Ví ReMarket</a>
+          <a href="eco-rewards.html" class="nav-item"><i class="fa-solid fa-award"></i> Điểm Eco & Quà</a>
+        </nav>
+        <div class="subnav-badges">
+          <div class="subnav-badge-item"><i class="fa-solid fa-shield-check text-primary"></i> 100% Xác thực</div>
+          <div class="subnav-badge-item"><i class="fa-solid fa-seedling text-primary"></i> Trao đổi xanh 24/7</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN MESSAGES CONTENT ==================== -->
+  <main class="container" style="max-width: 1380px; padding: 16px 16px;">
+    
+    <!-- Top Breadcrumb & Title -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+      <div>
+        <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 4px;">
+          <a href="index.html" style="color: var(--primary); font-weight: 600;">Trang chủ</a> / 
+          <span>Tin nhắn & Đàm phán</span>
+        </div>
+        <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--text-title); display: flex; align-items: center; gap: 10px;">
+          <i class="fa-regular fa-comments text-primary"></i> Hộp thư & Đàm phán đồ cũ
+        </h1>
+      </div>
+      <div style="display: flex; gap: 10px;">
+        <button class="btn btn-outline" onclick="window.location.reload();" style="height: 38px; font-size: 0.85rem;">
+          <i class="fa-solid fa-rotate-right"></i> Làm mới
+        </button>
+      </div>
+    </div>
+
+    <!-- 2-Column Messages Layout -->
+    <div class="messages-layout">
+      
+      <!-- Left: Conversation List Panel -->
+      <div class="conv-list-panel">
+        
+        <!-- Search & Filter Header -->
+        <div style="padding: 16px; border-bottom: 1px solid var(--border-light); background: #f8fafc;">
+          <div style="position: relative;">
+            <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 14px; top: 12px; color: #94a3b8; font-size: 0.9rem;"></i>
+            <input 
+              type="text" 
+              id="searchConvInput" 
+              class="form-input" 
+              placeholder="Tìm theo tên người bán, món đồ..." 
+              style="padding-left: 38px; height: 40px; font-size: 0.88rem; border-radius: 999px;"
+              oninput="filterConversationsList()"
+            >
+          </div>
+          <div style="display: flex; gap: 8px; margin-top: 12px;">
+            <button class="btn btn-primary" id="btnFilterAllConv" onclick="setConvFilter('all')" style="flex: 1; height: 32px; font-size: 0.78rem; padding: 0;">Tất cả</button>
+            <button class="btn btn-outline" id="btnFilterBuyConv" onclick="setConvFilter('buy')" style="flex: 1; height: 32px; font-size: 0.78rem; padding: 0;">Tôi muốn mua</button>
+            <button class="btn btn-outline" id="btnFilterSellConv" onclick="setConvFilter('sell')" style="flex: 1; height: 32px; font-size: 0.78rem; padding: 0;">Khách hỏi mua</button>
+          </div>
+        </div>
+
+        <!-- Conversations Scroll List -->
+        <div id="conversationsContainer" style="flex: 1; overflow-y: auto; max-height: calc(100vh - 300px);">
+          <!-- Injected via JavaScript -->
+        </div>
+
+      </div>
+
+      <!-- Right: Active Chat Window Panel -->
+      <div class="conv-chat-panel" id="activeChatPanel">
+        
+        <!-- Top Chat Header (Seller Info + Actions) -->
+        <div id="chatWindowHeader" style="padding: 14px 20px; border-bottom: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center; background: #ffffff;">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <img src="images/avatar1.jpg" alt="Avatar" id="activeSellerAvatar" style="width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 1.5px solid #008844;">
+            <div>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <h3 style="font-size: 1.05rem; font-weight: 800; color: var(--text-title); margin: 0;" id="activeSellerName">Nguyễn Văn A</h3>
+                <span class="badge-pill-alert" style="background: #f0fdf4; color: #166534; font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;">
+                  <i class="fa-solid fa-shield-check"></i> Đã xác thực
+                </span>
+              </div>
+              <div style="font-size: 0.78rem; color: #64748b; margin-top: 2px;">
+                <span id="activeSellerStatus"><i class="fa-solid fa-circle" style="color: #008844; font-size: 0.55rem;"></i> Đang online</span>
+                <span style="margin: 0 6px;">•</span>
+                <span id="activeSellerPhone"><i class="fa-solid fa-phone" style="font-size: 0.72rem;"></i> 0912 345 678</span>
+              </div>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <a href="tel:0912345678" id="btnCallSeller" class="btn btn-outline" style="height: 36px; padding: 0 12px; font-size: 0.82rem; border-color: #008844; color: #008844;">
+              <i class="fa-solid fa-phone"></i> Gọi điện
+            </a>
+            <button class="btn btn-outline" onclick="deleteCurrentConversation()" style="height: 36px; padding: 0 12px; font-size: 0.82rem; border-color: #fee2e2; color: #dc2626;" title="Xóa cuộc trò chuyện">
+              <i class="fa-regular fa-trash-can"></i> Xóa chat
+            </button>
+          </div>
+        </div>
+
+        <!-- 📦 MANDATORY STICKY PRODUCT CONTEXT RIBBON (GẮN CHẶT VỚI MÓN ĐỒ ĐANG TRAO ĐỔI) -->
+        <div id="activeProductBanner" style="background: #f8fafc; border-bottom: 1.5px solid #e2ebe6; padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px;">
+          <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+            <img src="images/iphone.jpg" alt="Product" id="activeProductImg" style="width: 50px; height: 50px; border-radius: 8px; object-fit: cover; border: 1px solid #e2ebe6; flex-shrink: 0;">
+            <div style="min-width: 0;">
+              <div style="font-size: 0.95rem; font-weight: 800; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" id="activeProductTitle">
+                📦 iPhone 12 Pro Max 128GB VN/A
+              </div>
+              <div style="display: flex; align-items: center; gap: 10px; margin-top: 2px;">
+                <span style="font-size: 0.92rem; font-weight: 800; color: #008844;" id="activeProductPrice">12.500.000đ</span>
+                <span class="tag-badge tag-sale" style="font-size: 0.7rem; padding: 1px 6px;">Đang mở bán</span>
+                <span class="text-muted" style="font-size: 0.78rem;" id="activeProductLocation"><i class="fa-solid fa-location-dot text-primary"></i> Quận 1, TP.HCM</span>
+              </div>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 8px; flex-shrink: 0;">
+            <a href="product-detail.html?id=post-101" id="btnViewProductDetailLink" target="_blank" class="btn btn-outline" style="height: 36px; font-size: 0.82rem; padding: 0 12px; border-color: #0984e3; color: #0984e3;">
+              <i class="fa-solid fa-arrow-up-right-from-square"></i> Xem tin đăng
+            </a>
+            <button class="btn btn-primary" id="btnQuickTradeOffer" onclick="openTradeModalFromMessages()" style="height: 36px; font-size: 0.82rem; padding: 0 12px; background: #0984e3; border-color: #0984e3;">
+              <i class="fa-solid fa-arrows-rotate"></i> Đề xuất đổi đồ
+            </button>
+          </div>
+        </div>
+
+        <!-- Chat Stream Box -->
+        <div id="pageChatMessagesStream" style="flex: 1; background: #f4f6f5; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; min-height: 280px;">
+          <!-- Injected via JavaScript -->
+        </div>
+
+        <!-- Quick Negotiation Chips -->
+        <div style="padding: 8px 16px; background: #f8fafc; border-top: 1px solid #e2ebe6; display: flex; gap: 8px; overflow-x: auto; align-items: center;">
+          <span style="font-size: 0.74rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; white-space: nowrap;"><i class="fa-regular fa-lightbulb text-primary"></i> Gợi ý nhanh:</span>
+          <button class="quick-chip" onclick="sendQuickMessage('Chào bạn, món đồ này còn không ạ?')">Còn hàng không?</button>
+          <button class="quick-chip" onclick="sendQuickMessage('Bạn có bớt giá xăng xe cho người nhiệt tình không?')">Hỏi bớt giá</button>
+          <button class="quick-chip" onclick="sendQuickMessage('Chiều nay mình qua xem máy trực tiếp được không bạn?')">Hẹn xem trực tiếp</button>
+          <button class="quick-chip" onclick="sendQuickMessage('Bạn có nhận giao lưu trao đổi với món đồ khác không?')">Hỏi trao đổi đồ</button>
+        </div>
+
+        <!-- Chat Input Footer -->
+        <form id="formPageChat" onsubmit="handleSendPageChatMessage(event); return false;" style="padding: 14px 20px; background: #ffffff; border-top: 1px solid var(--border-light); display: flex; gap: 10px; align-items: center;">
+          <input type="hidden" id="pageChatActiveConvId" value="">
+          <input 
+            type="text" 
+            id="pageChatInput" 
+            class="form-input" 
+            placeholder="Nhập tin nhắn trao đổi về sản phẩm này..." 
+            style="flex: 1; height: 46px; font-size: 0.92rem; border-radius: 24px; padding-left: 20px;"
+            required 
+            autocomplete="off"
+          >
+          <button type="submit" class="btn btn-primary" style="height: 46px; width: 46px; border-radius: 50%; padding: 0; justify-content: center; font-size: 1.1rem; box-shadow: 0 4px 14px rgba(0,136,68,0.28);">
+            <i class="fa-solid fa-paper-plane"></i>
+          </button>
+        </form>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="footer-main">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a href="index.html" class="logo">
+            <div class="logo-badge"><i class="fa-solid fa-leaf"></i></div>
+            <div class="logo-text-group">
+              <span class="logo-title">ReMarket</span>
+              <span class="logo-tagline">Trao đổi đồ cũ - Lan tỏa giá trị</span>
+            </div>
+          </a>
+          <p class="footer-desc">
+            Nền tảng mua bán & trao đổi đồ cũ thế hệ mới. Đơn giản, an toàn, minh bạch và thúc đẩy lối sống tiêu dùng bền vững.
+          </p>
+        </div>
+
+        <div>
+          <h4 class="footer-col-title">Về chúng tôi</h4>
+          <ul class="footer-links-list">
+            <li class="footer-link-item"><a href="index.html">Trang chủ</a></li>
+            <li class="footer-link-item"><a href="market.html">Chợ đồ cũ</a></li>
+            <li class="footer-link-item"><a href="messages.html">Tin nhắn</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="footer-col-title">Hỗ trợ</h4>
+          <ul class="footer-links-list">
+            <li class="footer-link-item"><a href="post-product.html">Hướng dẫn đăng tin</a></li>
+            <li class="footer-link-item"><a href="security.html">Bảo mật tài khoản</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="footer-col-title">Cộng đồng xanh</h4>
+          <p class="footer-desc" style="margin-bottom: 12px;">Đã có hơn 12.000 món đồ được trao đổi và tái sử dụng thành công.</p>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <p>&copy; 2026 ReMarket. Bảo lưu mọi quyền.</p>
+        <div class="footer-eco-badge">
+          <i class="fa-solid fa-seedling"></i> Vì một cộng đồng tiêu dùng xanh & bền vững
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast-container" id="toastContainer"></div>
+</body>
+</html>

@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đổi Mật Khẩu & Bảo Mật - ReMarket</title>
+  <meta name="description" content="Quản lý mật khẩu đăng nhập, cài đặt bảo mật xác thực hai lớp (2FA) và giám sát các thiết bị đăng nhập tài khoản ReMarket.">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="js/config/api.js"></script>
+  <script src="js/services/api.js"></script>
+  <script src="js/main.js" defer></script>
+</head>
+<body>
+
+  <!-- ==================== HEADER (UNIFIED) ==================== -->
+  <header class="header-wrapper">
+    <div class="container header-top">
+      <a href="index.html" class="logo">
+        <div class="logo-badge"><i class="fa-solid fa-leaf"></i></div>
+        <div class="logo-text-group">
+          <span class="logo-title">ReMarket</span>
+          <span class="logo-tagline">Trao đổi đồ cũ - Lan tỏa giá trị</span>
+        </div>
+      </a>
+
+      <!-- Search Form -->
+      <form class="header-search-form" id="headerSearchForm" onsubmit="return false;">
+        <input 
+          type="text" 
+          class="header-search-input" 
+          placeholder="Tìm kiếm sản phẩm, danh mục, người bán..."
+          autocomplete="off"
+        >
+        <button type="submit" class="header-search-btn" aria-label="Tìm kiếm">
+          <i class="fa-solid fa-magnifying-glass"></i>
+        </button>
+      </form>
+
+      <div class="header-actions">
+        <a href="profile.html" class="btn btn-outline"><i class="fa-regular fa-user"></i> Tài khoản của tôi</a>
+        <a href="post-product.html" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Đăng tin mới</a>
+      </div>
+    </div>
+
+    <!-- Sub Navigation -->
+    <div class="header-subnav">
+      <div class="container subnav-container">
+        <nav class="nav-menu">
+          <a href="index.html" class="nav-item"><i class="fa-solid fa-house"></i> Trang chủ</a>
+          <a href="products.html" class="nav-item"><i class="fa-solid fa-boxes-stacked"></i> Sản phẩm</a>
+          <a href="market.html" class="nav-item"><i class="fa-solid fa-store"></i> Chợ Mua Bán & Trao Đổi</a>
+          <a href="my-posts.html" class="nav-item"><i class="fa-solid fa-list-check"></i> Quản lý tin đăng</a>
+          <a href="wallet.html" class="nav-item"><i class="fa-solid fa-wallet"></i> Ví ReMarket</a>
+          <a href="eco-rewards.html" class="nav-item"><i class="fa-solid fa-award"></i> Điểm Eco & Quà</a>
+        </nav>
+        <div class="subnav-badges">
+          <div class="subnav-badge-item"><i class="fa-solid fa-shield-check text-primary"></i> 100% Xác thực</div>
+          <div class="subnav-badge-item"><i class="fa-solid fa-seedling text-primary"></i> Trao đổi xanh 24/7</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN SECURITY CONTENT ==================== -->
+  <main class="container" style="max-width: 1380px; padding: 24px 16px;">
+    <div class="dashboard-page-layout">
+      
+      <!-- Left Sidebar for Account Navigation (Synchronized) -->
+      <aside class="dash-sidebar">
+        <div class="dash-user-header">
+          <img src="images/avatar1.jpg" alt="Avatar" class="dash-avatar" id="accountAvatarImg">
+          <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--text-title);" id="sidebarUserName">Nguyễn Văn A</h3>
+          <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;"><i class="fa-solid fa-shield-check text-primary"></i> Đã xác thực • 12 Đánh giá 5★</p>
+          
+          <!-- Mini Balance Summary Box -->
+          <div style="margin-top: 14px; background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 12px; padding: 10px 14px; text-align: left; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div style="font-size: 0.68rem; color: #166534; font-weight: 700; text-transform: uppercase;">Số dư Ví:</div>
+              <div style="font-size: 1.05rem; font-weight: 800; color: #008844;" id="sidebarWalletBal">500.000đ</div>
+            </div>
+            <div style="width: 1px; height: 28px; background: #bbf7d0;"></div>
+            <div style="text-align: right;">
+              <div style="font-size: 0.68rem; color: #854d0e; font-weight: 700; text-transform: uppercase;">Điểm Eco:</div>
+              <div style="font-size: 1.05rem; font-weight: 800; color: #ca8a04;" id="sidebarEcoPoints">280 Điểm</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dash-nav-list">
+          <a href="profile.html" class="dash-nav-link">
+            <i class="fa-regular fa-user"></i> Hồ sơ cá nhân
+          </a>
+          <a href="my-posts.html" class="dash-nav-link">
+            <i class="fa-solid fa-list-check"></i> Quản lý tin đăng <span id="sidebarCountAll" class="badge-pill-alert" style="margin-left: auto; background: var(--primary-light); color: var(--primary); font-size: 0.72rem; padding: 2px 7px; border-radius: 999px; font-weight: 700;">8</span>
+          </a>
+          <a href="wallet.html" class="dash-nav-link">
+            <i class="fa-solid fa-wallet"></i> Ví ReMarket & Nạp/Rút <span id="badgeWalletSidebar" class="badge-pill-alert" style="margin-left: auto; background: #008844; color: #fff; font-size: 0.72rem; padding: 2px 7px; border-radius: 999px; font-weight: 700;">500k</span>
+          </a>
+          <a href="eco-rewards.html" class="dash-nav-link">
+            <i class="fa-solid fa-award"></i> Điểm Eco & Huy hiệu <span id="badgeEcoSidebar" class="badge-pill-alert" style="margin-left: auto; background: #eab308; color: #000; font-size: 0.72rem; padding: 2px 7px; border-radius: 999px; font-weight: 700;">280đ</span>
+          </a>
+          <a href="favorites.html" class="dash-nav-link">
+            <i class="fa-regular fa-heart"></i> Tin đã yêu thích <span id="sidebarFavCount" class="badge-pill-alert" style="margin-left: auto; background: #fee2e2; color: #dc2626; font-size: 0.72rem; padding: 2px 7px; border-radius: 999px; font-weight: 700;">2</span>
+          </a>
+          <a href="security.html" class="dash-nav-link active">
+            <i class="fa-solid fa-shield-halved"></i> Đổi mật khẩu & Bảo mật
+          </a>
+          <div style="height: 1px; background: var(--border-light); margin: 8px 0;"></div>
+          <a href="auth.html" class="dash-nav-link" onclick="logoutUser(); return false;" style="color: var(--accent-coral);">
+            <i class="fa-solid fa-arrow-right-from-bracket"></i> Đăng xuất tài khoản
+          </a>
+        </div>
+      </aside>
+
+      <!-- Right Main Content Area -->
+      <div class="dash-main-content">
+        
+        <!-- Top Section Header -->
+        <div class="section-head" style="margin-bottom: 24px;">
+          <div>
+            <span class="section-subtitle" style="color: #2563eb; font-weight: 800; text-transform: uppercase; font-size: 0.78rem;">
+              <i class="fa-solid fa-user-shield"></i> Trung Tâm Bảo Mật ReMarket
+            </span>
+            <h1 class="section-title" style="font-size: 1.6rem; margin-top: 4px;">Đổi Mật Khẩu & Bảo Mật</h1>
+            <p class="text-muted" style="font-size: 0.88rem;">Bảo vệ tài khoản, số dư ví và quyền riêng tư giao dịch của bạn với các lớp bảo mật nâng cao.</p>
+          </div>
+          
+          <div style="display: inline-flex; align-items: center; gap: 8px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; padding: 8px 14px; border-radius: 10px; font-size: 0.84rem; font-weight: 600;">
+            <i class="fa-solid fa-shield-check" style="color: #2563eb; font-size: 1rem;"></i> Trạng thái bảo mật: <strong style="color: #16a34a;">An toàn (Tốt)</strong>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 24px;">
+          
+          <!-- Card 1: Change Password Form -->
+          <div class="detail-card" style="margin: 0; padding: 24px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1.5px solid var(--border-light); padding-bottom: 14px; margin-bottom: 20px;">
+              <div style="display: flex; align-items: center; gap: 12px;">
+                <div style="width: 42px; height: 42px; border-radius: 10px; background: #e0f2fe; color: #0284c7; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
+                  <i class="fa-solid fa-key"></i>
+                </div>
+                <div>
+                  <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--text-title); margin: 0;">Đổi Mật Khẩu Đăng Nhập</h3>
+                  <p style="font-size: 0.82rem; color: var(--text-muted); margin: 2px 0 0;">Nên đặt mật khẩu mạnh kết hợp chữ in hoa, số và ký tự đặc biệt.</p>
+                </div>
+              </div>
+              <span class="badge-pill-alert" style="background: #f1f5f9; color: #475569; font-size: 0.75rem; padding: 4px 10px;">Thay đổi lần cuối: 15 ngày trước</span>
+            </div>
+
+            <form id="changePasswordForm" onsubmit="handleSecurityPasswordChange(event)" style="max-width: 640px;">
+              <!-- Current Password -->
+              <div class="form-group" style="margin-bottom: 18px;">
+                <label for="currentPassword" style="display: block; font-weight: 700; font-size: 0.88rem; margin-bottom: 6px; color: var(--text-title);">
+                  Mật khẩu hiện tại <span style="color: var(--accent-coral);">*</span>
+                </label>
+                <div style="position: relative;">
+                  <input 
+                    type="password" 
+                    id="currentPassword" 
+                    name="currentPassword" 
+                    class="form-control" 
+                    placeholder="Nhập mật khẩu bạn đang dùng (mặc định: user123 hoặc admin123)" 
+                    required 
+                    style="width: 100%; padding: 10px 42px 10px 14px; border: 1.5px solid var(--border-color); border-radius: 10px; font-size: 0.92rem; outline: none; transition: border-color 0.2s;"
+                  >
+                  <button type="button" onclick="togglePasswordVisibility('currentPassword', this)" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #94a3b8; cursor: pointer; padding: 4px;" aria-label="Hiện mật khẩu">
+                    <i class="fa-regular fa-eye"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- New Password -->
+              <div class="form-group" style="margin-bottom: 18px;">
+                <label for="newPassword" style="display: block; font-weight: 700; font-size: 0.88rem; margin-bottom: 6px; color: var(--text-title);">
+                  Mật khẩu mới <span style="color: var(--accent-coral);">*</span>
+                </label>
+                <div style="position: relative;">
+                  <input 
+                    type="password" 
+                    id="newPassword" 
+                    name="newPassword" 
+                    class="form-control" 
+                    placeholder="Tối thiểu 6 ký tự..." 
+                    required 
+                    oninput="checkPasswordStrength(this.value)"
+                    style="width: 100%; padding: 10px 42px 10px 14px; border: 1.5px solid var(--border-color); border-radius: 10px; font-size: 0.92rem; outline: none; transition: border-color 0.2s;"
+                  >
+                  <button type="button" onclick="togglePasswordVisibility('newPassword', this)" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #94a3b8; cursor: pointer; padding: 4px;" aria-label="Hiện mật khẩu">
+                    <i class="fa-regular fa-eye"></i>
+                  </button>
+                </div>
+
+                <!-- Password Strength Meter Bar -->
+                <div style="margin-top: 8px;">
+                  <div style="display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 4px;">
+                    <span style="color: var(--text-muted);">Độ mạnh mật khẩu:</span>
+                    <strong id="pwdStrengthText" style="color: #94a3b8;">Chưa nhập</strong>
+                  </div>
+                  <div style="width: 100%; height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden; display: flex;">
+                    <div id="pwdStrengthBar" style="width: 0%; height: 100%; transition: width 0.3s ease, background 0.3s ease; border-radius: 999px;"></div>
+                  </div>
+                  <div style="font-size: 0.75rem; color: #64748b; margin-top: 5px; display: flex; gap: 12px; flex-wrap: wrap;">
+                    <span id="ruleLength"><i class="fa-solid fa-circle-xmark" style="color: #94a3b8;"></i> Tối thiểu 6 ký tự</span>
+                    <span id="ruleLetter"><i class="fa-solid fa-circle-xmark" style="color: #94a3b8;"></i> Có chữ hoa & thường</span>
+                    <span id="ruleNumber"><i class="fa-solid fa-circle-xmark" style="color: #94a3b8;"></i> Có chữ số (0-9)</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Confirm New Password -->
+              <div class="form-group" style="margin-bottom: 22px;">
+                <label for="confirmPassword" style="display: block; font-weight: 700; font-size: 0.88rem; margin-bottom: 6px; color: var(--text-title);">
+                  Xác nhận lại mật khẩu mới <span style="color: var(--accent-coral);">*</span>
+                </label>
+                <div style="position: relative;">
+                  <input 
+                    type="password" 
+                    id="confirmPassword" 
+                    name="confirmPassword" 
+                    class="form-control" 
+                    placeholder="Nhập lại chính xác mật khẩu mới" 
+                    required 
+                    oninput="checkPasswordMatch()"
+                    style="width: 100%; padding: 10px 42px 10px 14px; border: 1.5px solid var(--border-color); border-radius: 10px; font-size: 0.92rem; outline: none; transition: border-color 0.2s;"
+                  >
+                  <button type="button" onclick="togglePasswordVisibility('confirmPassword', this)" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #94a3b8; cursor: pointer; padding: 4px;" aria-label="Hiện mật khẩu">
+                    <i class="fa-regular fa-eye"></i>
+                  </button>
+                </div>
+                <div id="pwdMatchFeedback" style="font-size: 0.78rem; margin-top: 5px; font-weight: 600; display: none;"></div>
+              </div>
+
+              <!-- Action Buttons -->
+              <div style="display: flex; gap: 12px; align-items: center;">
+                <button type="submit" class="btn btn-primary" style="padding: 10px 24px; font-weight: 700;">
+                  <i class="fa-solid fa-floppy-disk"></i> Lưu thay đổi mật khẩu
+                </button>
+                <button type="reset" class="btn btn-outline" onclick="resetPasswordForm()" style="padding: 10px 20px;">
+                  <i class="fa-solid fa-rotate-left"></i> Đặt lại
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Card 2: Two-Factor Authentication (2FA) -->
+          <div class="detail-card" style="margin: 0; padding: 24px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1.5px solid var(--border-light); padding-bottom: 14px; margin-bottom: 20px;">
+              <div style="display: flex; align-items: center; gap: 12px;">
+                <div style="width: 42px; height: 42px; border-radius: 10px; background: #fef3c7; color: #d97706; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
+                  <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <div>
+                  <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--text-title); margin: 0;">Xác Thực Hai Lớp (2FA)</h3>
+                  <p style="font-size: 0.82rem; color: var(--text-muted); margin: 2px 0 0;">Yêu cầu mã xác thực OTP gửi về SMS hoặc Email mỗi khi đăng nhập trên thiết bị lạ.</p>
+                </div>
+              </div>
+              <span id="badge2FAStatus" class="badge-pill-alert" style="background: #dcfce7; color: #15803d; font-size: 0.75rem; padding: 4px 10px; font-weight: 700;">
+                <i class="fa-solid fa-check"></i> Đang bật (Khuyên dùng)
+              </span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;">
+              <!-- 2FA SMS Option -->
+              <div style="border: 1.5px solid #86efac; background: #f0fdf4; border-radius: 12px; padding: 16px; display: flex; justify-content: space-between; align-items: flex-start;">
+                <div>
+                  <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+                    <i class="fa-solid fa-comment-sms" style="color: var(--primary); font-size: 1.1rem;"></i>
+                    <strong style="font-size: 0.95rem; color: var(--text-title);">Xác thực qua SMS OTP</strong>
+                  </div>
+                  <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0 0 6px;">Mã 6 chữ số sẽ gửi về số: <strong>0987 *** 654</strong></p>
+                  <span style="font-size: 0.72rem; color: #166534; font-weight: 700;"><i class="fa-solid fa-circle-check"></i> Phương thức chính</span>
+                </div>
+                <label class="switch-toggle" style="position: relative; display: inline-block; width: 44px; height: 24px; cursor: pointer;">
+                  <input type="checkbox" id="toggle2FASMS" checked onchange="toggle2FAMethod('sms', this)" style="opacity: 0; width: 0; height: 0;">
+                  <span style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--primary); transition: .3s; border-radius: 24px;"></span>
+                </label>
+              </div>
+
+              <!-- 2FA Email Option -->
+              <div style="border: 1.5px solid var(--border-color); background: #ffffff; border-radius: 12px; padding: 16px; display: flex; justify-content: space-between; align-items: flex-start;">
+                <div>
+                  <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+                    <i class="fa-solid fa-envelope-circle-check" style="color: #0284c7; font-size: 1.1rem;"></i>
+                    <strong style="font-size: 0.95rem; color: var(--text-title);">Xác thực qua Email</strong>
+                  </div>
+                  <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0 0 6px;">Mã bảo mật gửi về: <strong>nguyen***@gmail.com</strong></p>
+                  <span style="font-size: 0.72rem; color: #64748b; font-weight: 600;"><i class="fa-solid fa-shield"></i> Phương thức dự phòng</span>
+                </div>
+                <label class="switch-toggle" style="position: relative; display: inline-block; width: 44px; height: 24px; cursor: pointer;">
+                  <input type="checkbox" id="toggle2FAEmail" onchange="toggle2FAMethod('email', this)" style="opacity: 0; width: 0; height: 0;">
+                  <span style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #cbd5e1; transition: .3s; border-radius: 24px;"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 3: Active Devices & Session History -->
+          <div class="detail-card" style="margin: 0; padding: 24px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1.5px solid var(--border-light); padding-bottom: 14px; margin-bottom: 20px;">
+              <div style="display: flex; align-items: center; gap: 12px;">
+                <div style="width: 42px; height: 42px; border-radius: 10px; background: #ede9fe; color: #7c3aed; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
+                  <i class="fa-solid fa-laptop-code"></i>
+                </div>
+                <div>
+                  <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--text-title); margin: 0;">Thiết Bị Đang Đăng Nhập</h3>
+                  <p style="font-size: 0.82rem; color: var(--text-muted); margin: 2px 0 0;">Danh sách thiết bị đang có phiên truy cập vào tài khoản ReMarket của bạn.</p>
+                </div>
+              </div>
+              <button class="btn btn-outline" onclick="revokeAllSessions()" style="font-size: 0.82rem; padding: 6px 14px; color: #dc2626; border-color: #fca5a5;">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i> Đăng xuất tất cả thiết bị khác
+              </button>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 12px;" id="activeDevicesList">
+              
+              <!-- Device 1: Current Session -->
+              <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px; border-radius: 10px; background: #f8fafc; border: 1px solid var(--border-light); flex-wrap: wrap; gap: 12px;">
+                <div style="display: flex; align-items: center; gap: 14px;">
+                  <div style="width: 38px; height: 38px; border-radius: 8px; background: #e0f2fe; color: #0284c7; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
+                    <i class="fa-brands fa-windows"></i>
+                  </div>
+                  <div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                      <strong style="font-size: 0.92rem; color: var(--text-title);">Windows PC • Google Chrome 124</strong>
+                      <span class="badge-pill-alert" style="background: #dcfce7; color: #166534; font-size: 0.68rem; padding: 2px 8px; font-weight: 700;">Thiết bị này</span>
+                    </div>
+                    <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 3px;">
+                      <i class="fa-solid fa-location-dot" style="color: var(--primary);"></i> TP. Hồ Chí Minh, Việt Nam • IP: 115.78.22.109 • <span style="color: #16a34a; font-weight: 600;">Đang hoạt động</span>
+                    </div>
+                  </div>
+                </div>
+                <div style="font-size: 0.82rem; color: #64748b; font-weight: 600;">
+                  <i class="fa-solid fa-circle" style="color: #22c55e; font-size: 0.6rem;"></i> Phiên hiện tại
+                </div>
+              </div>
+
+              <!-- Device 2: iPhone Mobile -->
+              <div id="session-device-2" style="display: flex; justify-content: space-between; align-items: center; padding: 14px; border-radius: 10px; background: #ffffff; border: 1px solid var(--border-color); flex-wrap: wrap; gap: 12px;">
+                <div style="display: flex; align-items: center; gap: 14px;">
+                  <div style="width: 38px; height: 38px; border-radius: 8px; background: #f1f5f9; color: #475569; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
+                    <i class="fa-brands fa-apple"></i>
+                  </div>
+                  <div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                      <strong style="font-size: 0.92rem; color: var(--text-title);">iPhone 14 Pro Max • Safari Mobile</strong>
+                    </div>
+                    <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 3px;">
+                      <i class="fa-solid fa-location-dot" style="color: var(--primary);"></i> Hà Nội, Việt Nam • IP: 42.116.89.54 • Hoạt động 2 giờ trước
+                    </div>
+                  </div>
+                </div>
+                <button class="btn btn-outline" onclick="terminateSession('session-device-2', 'iPhone 14 Pro Max')" style="font-size: 0.78rem; padding: 5px 12px; color: #dc2626; border-color: #fca5a5;">
+                  <i class="fa-solid fa-ban"></i> Đăng xuất
+                </button>
+              </div>
+
+              <!-- Device 3: MacBook -->
+              <div id="session-device-3" style="display: flex; justify-content: space-between; align-items: center; padding: 14px; border-radius: 10px; background: #ffffff; border: 1px solid var(--border-color); flex-wrap: wrap; gap: 12px;">
+                <div style="display: flex; align-items: center; gap: 14px;">
+                  <div style="width: 38px; height: 38px; border-radius: 8px; background: #fef2f2; color: #e11d48; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
+                    <i class="fa-brands fa-firefox-browser"></i>
+                  </div>
+                  <div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                      <strong style="font-size: 0.92rem; color: var(--text-title);">MacBook Air M2 • Mozilla Firefox</strong>
+                    </div>
+                    <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 3px;">
+                      <i class="fa-solid fa-location-dot" style="color: var(--primary);"></i> Đà Nẵng, Việt Nam • IP: 14.162.144.201 • Hoạt động 3 ngày trước
+                    </div>
+                  </div>
+                </div>
+                <button class="btn btn-outline" onclick="terminateSession('session-device-3', 'MacBook Air M2')" style="font-size: 0.78rem; padding: 5px 12px; color: #dc2626; border-color: #fca5a5;">
+                  <i class="fa-solid fa-ban"></i> Đăng xuất
+                </button>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Card 4: Danger Zone -->
+          <div class="detail-card" style="margin: 0; padding: 24px; border: 1.5px solid #fca5a5; background: #fffafb;">
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
+              <div style="width: 40px; height: 40px; border-radius: 10px; background: #fee2e2; color: #dc2626; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+              </div>
+              <div>
+                <h3 style="font-size: 1.15rem; font-weight: 800; color: #b91c1c; margin: 0;">Vùng Nguy Hiểm & Quản Lý Tài Khoản</h3>
+                <p style="font-size: 0.82rem; color: #991b1b; margin: 2px 0 0;">Các thao tác dưới đây ảnh hưởng trực tiếp đến trạng thái hoạt động tài khoản của bạn.</p>
+              </div>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-top: 1px solid #fee2e2; flex-wrap: wrap; gap: 12px;">
+              <div>
+                <strong style="font-size: 0.92rem; color: var(--text-title); display: block;">Tạm khóa tài khoản ReMarket</strong>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin: 2px 0 0;">Tất cả tin đăng của bạn sẽ tạm ẩn khỏi sàn trao đổi và có thể kích hoạt lại bất kỳ lúc nào.</p>
+              </div>
+              <button class="btn btn-outline" onclick="handleLockAccountModal()" style="font-size: 0.84rem; padding: 8px 16px; border-color: #d1d5db; color: #475569;">
+                <i class="fa-solid fa-pause"></i> Tạm khóa tài khoản
+              </button>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 0 0; border-top: 1px solid #fee2e2; flex-wrap: wrap; gap: 12px;">
+              <div>
+                <strong style="font-size: 0.92rem; color: #dc2626; display: block;">Xóa vĩnh viễn tài khoản</strong>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin: 2px 0 0;">Toàn bộ số dư ví, điểm thưởng Eco và lịch sử giao dịch sẽ bị xóa vĩnh viễn và không thể khôi phục.</p>
+              </div>
+              <button class="btn btn-primary" onclick="handleDeleteAccountModal()" style="font-size: 0.84rem; padding: 8px 16px; background: #dc2626; border-color: #dc2626; color: #fff;">
+                <i class="fa-solid fa-trash-can"></i> Xóa tài khoản
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ==================== FOOTER (DARK UNIFIED) ==================== -->
+  <footer class="footer-main" style="background-color: #0f1c16; color: #cbd5e1; padding: 48px 0 24px; border-top: 4px solid var(--primary); margin-top: 60px;">
+    <div class="container" style="max-width: 1200px;">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 32px; margin-bottom: 40px;">
+        
+        <!-- Col 1 -->
+        <div>
+          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px;">
+            <div style="background: var(--primary); color: #fff; width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem;">
+              <i class="fa-solid fa-leaf"></i>
+            </div>
+            <span style="font-size: 1.3rem; font-weight: 800; color: #fff; letter-spacing: -0.5px;">ReMarket</span>
+          </div>
+          <p style="font-size: 0.85rem; line-height: 1.6; color: #94a3b8; margin-bottom: 16px;">
+            Nền tảng trao đổi đồ cũ & thúc đẩy lối sống xanh bền vững, kết nối hàng triệu người tiêu dùng văn minh trên toàn quốc.
+          </p>
+          <div style="display: flex; gap: 10px;">
+            <a href="#" style="width: 34px; height: 34px; border-radius: 50%; background: #1e293b; color: #38bdf8; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; transition: background 0.2s;"><i class="fa-brands fa-facebook-f"></i></a>
+            <a href="#" style="width: 34px; height: 34px; border-radius: 50%; background: #1e293b; color: #4ade80; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; transition: background 0.2s;"><i class="fa-brands fa-tiktok"></i></a>
+            <a href="#" style="width: 34px; height: 34px; border-radius: 50%; background: #1e293b; color: #f43f5e; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; transition: background 0.2s;"><i class="fa-brands fa-youtube"></i></a>
+          </div>
+        </div>
+
+        <!-- Col 2 -->
+        <div>
+          <h4 style="color: #fff; font-size: 0.95rem; font-weight: 700; margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.5px;">Về ReMarket</h4>
+          <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; font-size: 0.85rem;">
+            <li><a href="about.html" style="color: #94a3b8; text-decoration: none; transition: color 0.2s;">Giới thiệu dự án</a></li>
+            <li><a href="eco-rewards.html" style="color: #94a3b8; text-decoration: none; transition: color 0.2s;">Hệ sinh thái Eco & Điểm thưởng</a></li>
+            <li><a href="market.html" style="color: #94a3b8; text-decoration: none; transition: color 0.2s;">Quy chế hoạt động sàn</a></li>
+            <li><a href="privacy.html" style="color: #94a3b8; text-decoration: none; transition: color 0.2s;">Chính sách bảo mật</a></li>
+          </ul>
+        </div>
+
+        <!-- Col 3 -->
+        <div>
+          <h4 style="color: #fff; font-size: 0.95rem; font-weight: 700; margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.5px;">Hỗ Trợ Khách Hàng</h4>
+          <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; font-size: 0.85rem;">
+            <li><a href="faq.html" style="color: #94a3b8; text-decoration: none; transition: color 0.2s;">Trung tâm trợ giúp (FAQ)</a></li>
+            <li><a href="safety.html" style="color: #94a3b8; text-decoration: none; transition: color 0.2s;">Bí kíp giao dịch an toàn</a></li>
+            <li><a href="contact.html" style="color: #94a3b8; text-decoration: none; transition: color 0.2s;">Liên hệ & Khiếu nại</a></li>
+            <li><a href="terms.html" style="color: #94a3b8; text-decoration: none; transition: color 0.2s;">Điều khoản dịch vụ</a></li>
+          </ul>
+        </div>
+
+        <!-- Col 4 -->
+        <div>
+          <h4 style="color: #fff; font-size: 0.95rem; font-weight: 700; margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.5px;">Liên Hệ</h4>
+          <div style="display: flex; flex-direction: column; gap: 10px; font-size: 0.85rem; color: #94a3b8;">
+            <p style="margin: 0;"><i class="fa-solid fa-location-dot" style="color: var(--primary); margin-right: 8px;"></i> Khu Công Nghệ Cao, TP. Thủ Đức, TP. HCM</p>
+            <p style="margin: 0;"><i class="fa-solid fa-envelope" style="color: var(--primary); margin-right: 8px;"></i> support@remarket.vn</p>
+            <p style="margin: 0;"><i class="fa-solid fa-phone" style="color: var(--primary); margin-right: 8px;"></i> 1900 6868 (8:00 - 21:00)</p>
+          </div>
+        </div>
+
+      </div>
+
+      <div style="border-top: 1px solid #1e293b; padding-top: 20px; text-align: center; font-size: 0.8rem; color: #64748b;">
+        © 2026 ReMarket - Nền tảng mua bán & trao đổi đồ cũ bảo vệ môi trường. Tất cả quyền được bảo lưu.
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>
