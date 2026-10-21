@@ -14,10 +14,10 @@ async function executePostmanCollection() {
   const port = 3098;
   const server = http.createServer(app);
   await new Promise(resolve => server.listen(port, '127.0.0.1', resolve));
-  const baseUrl = `http://127.0.0.1:${port}/api`;
-  console.log(`Test API Server running on ${baseUrl}\n`);
+  const testBaseUrl = `http://127.0.0.1:${port}/api`;
+  console.log(`Test API Server running on ${testBaseUrl}\n`);
 
-  // Wait for seed
+  // Đợi seed hoàn tất trên database test
   const User = require('./models/User');
   let retries = 0;
   while (mongoose.connection.readyState !== 1 || !(await User.findOne({ email: 'user@remarket.vn' }))) {
@@ -30,23 +30,14 @@ async function executePostmanCollection() {
   const envPath = path.join(__dirname, '..', 'docs', 'postman', 'ReMarket.postman_environment.json');
 
   const collection = JSON.parse(fs.readFileSync(colPath, 'utf8'));
-  const environment = JSON.parse(fs.readFileSync(envPath, 'utf8'));
 
-  // Build variable map
-  const envMap = {};
-  environment.values.forEach(v => {
-    envMap[v.key] = v.value;
-  });
-  envMap['baseUrl'] = baseUrl;
-
-  function resolveVars(str) {
+  // Function resolve biến ngẫu nhiên trong Body nếu có (ví dụ {{$timestamp}})
+  function resolveBody(str) {
     if (typeof str !== 'string') return str;
     let res = str.replace(/\{\{\$timestamp\}\}/g, () => Date.now().toString());
     res = res.replace(/\{\{\$randomInt\}\}/g, () => Math.floor(Math.random() * 1000).toString());
     res = res.replace(/\{\{\$isoTimestamp\}\}/g, () => new Date().toISOString());
-    return res.replace(/\{\{([a-zA-Z0-9_]+)\}\}/g, (match, key) => {
-      return envMap[key] !== undefined ? envMap[key] : match;
-    });
+    return res;
   }
 
   let totalRequests = 0;
@@ -61,7 +52,17 @@ async function executePostmanCollection() {
       totalRequests++;
       const req = item.request;
       const method = req.method;
-      let url = resolveVars(req.url.raw);
+
+      // URL trong collection là URL trực tiếp, ví dụ: http://localhost:3000/api/categories/cat-1
+      // Kiểm tra tính hợp lệ: URL KHÔNG được chứa bất kỳ biến {{...}} nào
+      if (req.url.raw.includes('{{') || req.url.raw.includes('}}')) {
+        console.log(`  ❌ [URL INVALID] ${method} ${item.name} chứa biến trong URL: ${req.url.raw}`);
+        failedTests++;
+        continue;
+      }
+
+      // Ánh xạ sang máy chủ test port 3098
+      let url = req.url.raw.replace('http://localhost:3000/api', testBaseUrl);
 
       const headers = { 'User-Agent': 'PostmanRuntime/7.39.0' };
       if (cookieJar) {
@@ -70,13 +71,13 @@ async function executePostmanCollection() {
 
       if (req.header && req.header.length > 0) {
         req.header.forEach(h => {
-          headers[h.key] = resolveVars(h.value);
+          headers[h.key] = h.value;
         });
       }
 
       let body = undefined;
       if (req.body && req.body.mode === 'raw' && req.body.raw) {
-        body = resolveVars(req.body.raw);
+        body = resolveBody(req.body.raw);
       }
 
       try {
@@ -90,7 +91,7 @@ async function executePostmanCollection() {
 
         const res = await fetch(url, fetchOptions);
 
-        // Update cookie jar if set-cookie header present
+        // Cập nhật cookie jar nếu có Set-Cookie
         const setCookie = res.headers.get('set-cookie');
         if (setCookie) {
           cookieJar = setCookie;
@@ -104,7 +105,7 @@ async function executePostmanCollection() {
           resData = text;
         }
 
-        // Determine expected status from Postman test script
+        // Xác định status mong đợi từ test script
         let expectStatus = 200;
         const testCode = item.event && item.event[0] && item.event[0].script ? item.event[0].script.exec.join('\n') : '';
         const matchStatus = testCode.match(/pm\.response\.to\.have\.status\((\d+)\)/);
@@ -123,22 +124,12 @@ async function executePostmanCollection() {
         const isStatusOk = res.status === expectStatus || 
           (expectStatus === 200 && res.status === 201) || 
           (expectStatus === 201 && res.status === 200) ||
+          (testCode.includes('include(pm.response.code)') && [200, 201].includes(res.status)) ||
           (testCode.includes('oneOf') && (res.status === 200 || res.status === 201));
 
         if (isStatusOk) {
           console.log(`  ✅ [${res.status}] ${method} ${item.name}`);
           passedTests++;
-
-          // Extract variables if available
-          if (resData && typeof resData === 'object' && resData.data) {
-            if (item.name.includes('Đăng nhập') && resData.data.id) {
-              if (item.name.includes('Admin')) {
-                envMap['adminId'] = resData.data.id;
-              } else {
-                envMap['userId'] = resData.data.id;
-              }
-            }
-          }
         } else {
           console.log(`  ❌ [${res.status} != ${expectStatus}] ${method} ${item.name} -> ${JSON.stringify(resData)}`);
           failedTests++;

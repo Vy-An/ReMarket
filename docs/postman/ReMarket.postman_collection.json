@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "8c12e34d-7a91-4e2a-9f5b-5b7d6e4a2c11",
     "name": "ReMarket REST API Full Collection",
-    "description": "Bộ sưu tập kiểm thử RESTful API toàn diện cho sàn ReMarket (Node.js/Express + MongoDB Community Server). Bao gồm đầy đủ các phân hệ nghiệp vụ, phương thức HTTP (GET, POST, PUT, PATCH, DELETE) cùng các ca kiểm thử tích cực (Happy Paths) và kiểm thử ngoại lệ (Negative/Validation Tests).",
+    "description": "Bộ sưu tập kiểm thử RESTful API toàn diện cho sàn ReMarket (Node.js/Express + MongoDB Community Server). Toàn bộ 69 requests sử dụng đường dẫn trực tiếp, đầy đủ, không sử dụng biến {{...}} trong URL, chuẩn hóa theo kiến trúc bài học Node.js WEB503.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -16,11 +16,14 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/health",
+              "raw": "http://localhost:3000/api/health",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "health"
               ]
             },
@@ -67,11 +70,14 @@
               "raw": "{\n  \"email\": \"user@remarket.vn\",\n  \"password\": \"user123\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/auth/login",
+              "raw": "http://localhost:3000/api/auth/login",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "auth",
                 "login"
               ]
@@ -97,7 +103,6 @@
                   "    var res = pm.response.json();",
                   "    pm.expect(res.data.email).to.eql('user@remarket.vn');",
                   "    pm.expect(res.data.role).to.eql('user');",
-                  "    if (res.data.id) pm.environment.set('userId', res.data.id);",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -120,11 +125,14 @@
               "raw": "{\n  \"email\": \"admin@remarket.vn\",\n  \"password\": \"admin123\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/auth/login",
+              "raw": "http://localhost:3000/api/auth/login",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "auth",
                 "login"
               ]
@@ -150,7 +158,6 @@
                   "    var res = pm.response.json();",
                   "    pm.expect(res.data.email).to.eql('admin@remarket.vn');",
                   "    pm.expect(res.data.role).to.eql('admin');",
-                  "    if (res.data.id) pm.environment.set('adminId', res.data.id);",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -173,11 +180,14 @@
               "raw": "{\n  \"email\": \"user@remarket.vn\",\n  \"password\": \"sai_mat_khau_123\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/auth/login",
+              "raw": "http://localhost:3000/api/auth/login",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "auth",
                 "login"
               ]
@@ -221,11 +231,14 @@
               "raw": "{\n  \"email\": \"user@remarket.vn\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/auth/login",
+              "raw": "http://localhost:3000/api/auth/login",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "auth",
                 "login"
               ]
@@ -269,16 +282,19 @@
               "raw": "{\n  \"full_name\": \"Hoàng Minh Trí\",\n  \"email\": \"trihoang_{{$timestamp}}@gmail.com\",\n  \"password\": \"matkhauantoan123\",\n  \"phone\": \"0977889900\",\n  \"address\": \"Quận 7, TP. Hồ Chí Minh\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/auth/register",
+              "raw": "http://localhost:3000/api/auth/register",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "auth",
                 "register"
               ]
             },
-            "description": "Đăng ký thành viên mới (sử dụng biến động dynamic {{$timestamp}} để luôn duy nhất), tự động khởi tạo số dư ví và cộng thưởng 50 điểm Eco tân thủ."
+            "description": "Đăng ký thành viên mới (sử dụng biến ngẫu nhiên {{$timestamp}} trong body để luôn duy nhất), tự động khởi tạo số dư ví và cộng thưởng 50 điểm Eco tân thủ."
           },
           "event": [
             {
@@ -296,7 +312,7 @@
                   "    pm.expect(res.success).to.eql(true);",
                   "    pm.expect(res.data).to.be.an('object');",
                   "});",
-                  "pm.test('New user receives initial 50 eco points', function () {",
+                  "pm.test('Eco points bonus awarded', function () {",
                   "    var res = pm.response.json();",
                   "    pm.expect(res.data.eco_points).to.eql(50);",
                   "});"
@@ -318,19 +334,22 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"full_name\": \"Trùng Lặp Email\",\n  \"email\": \"user@remarket.vn\",\n  \"password\": \"password123\"\n}"
+              "raw": "{\n  \"full_name\": \"Nguyễn Văn Trùng\",\n  \"email\": \"user@remarket.vn\",\n  \"password\": \"password123\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/auth/register",
+              "raw": "http://localhost:3000/api/auth/register",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "auth",
                 "register"
               ]
             },
-            "description": "Kiểm tra tính toàn vẹn (Unique Constraint): Đăng ký bằng email đã có trong hệ thống phải trả về mã lỗi 400."
+            "description": "Kiểm thử đăng ký với email đã tồn tại trong MongoDB. Hệ thống phải trả về mã lỗi 400 Bad Request."
           },
           "event": [
             {
@@ -360,16 +379,19 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/auth/me",
+              "raw": "http://localhost:3000/api/auth/me",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "auth",
                 "me"
               ]
             },
-            "description": "Đọc cookie phiên làm việc để lấy thông tin thành viên hiện tại mà không cần truyền mã định danh."
+            "description": "Đọc Cookie phiên 'remarket_user' để lấy thông tin tài khoản đang đăng nhập."
           },
           "event": [
             {
@@ -379,9 +401,15 @@
                   "pm.test('Status code is 200 OK', function () {",
                   "    pm.response.to.have.status(200);",
                   "});",
-                  "pm.test('Response contains authentication state', function () {",
+                  "pm.test('Response format is JSON', function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "pm.test('Success flag is true', function () {",
                   "    var res = pm.response.json();",
                   "    pm.expect(res.success).to.eql(true);",
+                  "});",
+                  "pm.test('Authenticated user session verified', function () {",
+                  "    var res = pm.response.json();",
                   "    pm.expect(res).to.have.property('authenticated');",
                   "});"
                 ],
@@ -396,11 +424,14 @@
             "method": "POST",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/auth/logout",
+              "raw": "http://localhost:3000/api/auth/logout",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "auth",
                 "logout"
               ]
@@ -444,11 +475,14 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/categories",
+              "raw": "http://localhost:3000/api/categories",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "categories"
               ]
             },
@@ -473,7 +507,6 @@
                   "    var res = pm.response.json();",
                   "    pm.expect(res.data).to.be.an('array');",
                   "    pm.expect(res.data.length).to.be.above(0);",
-                  "    if (res.data[0].id) pm.environment.set('categoryId', res.data[0].id);",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -487,17 +520,21 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/categories?status=active",
+              "raw": "http://localhost:3000/api/categories?status=active",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "categories"
               ],
               "query": [
                 {
                   "key": "status",
-                  "value": "active"
+                  "value": "active",
+                  "description": ""
                 }
               ]
             },
@@ -545,11 +582,14 @@
               "raw": "{\n  \"name\": \"Nhạc cụ & Thiết bị âm thanh\",\n  \"slug\": \"nhac-cu-{{$timestamp}}\",\n  \"icon\": \"fa-guitar\",\n  \"co2_quota\": 18\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/categories",
+              "raw": "http://localhost:3000/api/categories",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "categories"
               ]
             },
@@ -578,7 +618,7 @@
           ]
         },
         {
-          "name": "Cập nhật danh mục (PUT /categories/:id)",
+          "name": "Cập nhật danh mục theo ID thực tế (PUT /categories/cat-1)",
           "request": {
             "method": "PUT",
             "header": [
@@ -592,16 +632,19 @@
               "raw": "{\n  \"name\": \"Đồ điện tử & Công nghệ số\",\n  \"icon\": \"fa-laptop-code\",\n  \"co2_quota\": 20\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/categories/{{categoryId}}",
+              "raw": "http://localhost:3000/api/categories/cat-1",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "categories",
-                "{{categoryId}}"
+                "cat-1"
               ]
             },
-            "description": "Cập nhật tên, icon và quota CO2 của danh mục ngành hàng."
+            "description": "Cập nhật tên, icon và quota CO2 của danh mục ngành hàng 'Đồ điện tử' (ID thực tế: cat-1)."
           },
           "event": [
             {
@@ -625,22 +668,25 @@
           ]
         },
         {
-          "name": "Bật/Tắt ẩn hiện danh mục (PATCH /categories/:id/toggle)",
+          "name": "Bật/Tắt ẩn hiện danh mục theo ID (PATCH /categories/cat-1/toggle)",
           "request": {
             "method": "PATCH",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/categories/{{categoryId}}/toggle",
+              "raw": "http://localhost:3000/api/categories/cat-1/toggle",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "categories",
-                "{{categoryId}}",
+                "cat-1",
                 "toggle"
               ]
             },
-            "description": "Chuyển đổi trạng thái hiển thị của danh mục (active <-> hidden)."
+            "description": "Chuyển đổi trạng thái hiển thị của danh mục cat-1 (active <-> hidden)."
           },
           "event": [
             {
@@ -668,22 +714,25 @@
           ]
         },
         {
-          "name": "Alias: Bật/Tắt trạng thái (PATCH /categories/:id/status)",
+          "name": "Alias: Bật/Tắt trạng thái (PATCH /categories/cat-1/status)",
           "request": {
             "method": "PATCH",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/categories/{{categoryId}}/status",
+              "raw": "http://localhost:3000/api/categories/cat-1/status",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "categories",
-                "{{categoryId}}",
+                "cat-1",
                 "status"
               ]
             },
-            "description": "Endpoint tương thích hỗ trợ giao diện quản trị Admin."
+            "description": "Endpoint tương thích hỗ trợ giao diện quản trị Admin cho danh mục cat-1."
           },
           "event": [
             {
@@ -718,11 +767,14 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/posts",
+              "raw": "http://localhost:3000/api/posts",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "posts"
               ]
             },
@@ -746,7 +798,6 @@
                   "pm.test('Posts list returned successfully', function () {",
                   "    var res = pm.response.json();",
                   "    pm.expect(res.data).to.be.an('array');",
-                  "    if (res.data.length > 0) pm.environment.set('postId', res.data[0].id);",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -760,21 +811,26 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/posts?category=do-dien-tu&status=active",
+              "raw": "http://localhost:3000/api/posts?category=do-dien-tu&status=active",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "posts"
               ],
               "query": [
                 {
                   "key": "category",
-                  "value": "do-dien-tu"
+                  "value": "do-dien-tu",
+                  "description": ""
                 },
                 {
                   "key": "status",
-                  "value": "active"
+                  "value": "active",
+                  "description": ""
                 }
               ]
             },
@@ -802,26 +858,30 @@
           ]
         },
         {
-          "name": "Lọc tin đăng theo người bán (My Posts)",
+          "name": "Lọc tin đăng theo người bán (My Posts của usr-101)",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/posts?seller_id={{userId}}",
+              "raw": "http://localhost:3000/api/posts?seller_id=usr-101",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "posts"
               ],
               "query": [
                 {
                   "key": "seller_id",
-                  "value": "{{userId}}"
+                  "value": "usr-101",
+                  "description": ""
                 }
               ]
             },
-            "description": "Phục vụ trang Quản lý tin đăng cá nhân (my-posts.html) của người bán."
+            "description": "Phục vụ trang Quản lý tin đăng cá nhân (my-posts.html) của người bán Nguyễn Văn A (ID: usr-101)."
           },
           "event": [
             {
@@ -850,17 +910,21 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/posts?search=iPhone",
+              "raw": "http://localhost:3000/api/posts?search=iPhone",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "posts"
               ],
               "query": [
                 {
                   "key": "search",
-                  "value": "iPhone"
+                  "value": "iPhone",
+                  "description": ""
                 }
               ]
             },
@@ -888,21 +952,24 @@
           ]
         },
         {
-          "name": "Lấy chi tiết tin đăng theo ID (GET Details)",
+          "name": "Lấy chi tiết tin đăng theo ID thực tế (GET /posts/post-101)",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "raw": "http://localhost:3000/api/posts/post-101",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "posts",
-                "{{postId}}"
+                "post-101"
               ]
             },
-            "description": "Lấy toàn bộ thông tin chi tiết của bài đăng và tự động tăng số lượt xem (views)."
+            "description": "Lấy toàn bộ thông tin chi tiết của bài đăng iPhone 12 Pro Max (ID thực tế: post-101) và tự động tăng lượt xem."
           },
           "event": [
             {
@@ -919,9 +986,9 @@
                   "    var res = pm.response.json();",
                   "    pm.expect(res.success).to.eql(true);",
                   "});",
-                  "pm.test('Post details match requested postId', function () {",
+                  "pm.test('Post details match requested postId post-101', function () {",
                   "    var res = pm.response.json();",
-                  "    pm.expect(res.data.id).to.eql(pm.environment.get('postId'));",
+                  "    pm.expect(res.data.id).to.eql('post-101');",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -935,11 +1002,14 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/posts/post-khong-ton-tai-99999",
+              "raw": "http://localhost:3000/api/posts/post-khong-ton-tai-99999",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "posts",
                 "post-khong-ton-tai-99999"
               ]
@@ -974,11 +1044,14 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/products",
+              "raw": "http://localhost:3000/api/products",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "products"
               ]
             },
@@ -1006,21 +1079,24 @@
           ]
         },
         {
-          "name": "Alias: Lấy chi tiết sản phẩm (GET /products/:id)",
+          "name": "Alias: Lấy chi tiết sản phẩm theo ID (GET /products/post-101)",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/products/{{postId}}",
+              "raw": "http://localhost:3000/api/products/post-101",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "products",
-                "{{postId}}"
+                "post-101"
               ]
             },
-            "description": "Đường dẫn tương thích ngược lấy chi tiết sản phẩm."
+            "description": "Đường dẫn tương thích ngược lấy chi tiết sản phẩm post-101."
           },
           "event": [
             {
@@ -1055,14 +1131,17 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Tai Nghe Chống Ồn Sony WH-1000XM5 Fullbox\",\n  \"category\": \"do-dien-tu\",\n  \"category_name\": \"Đồ điện tử\",\n  \"trade_type\": \"sell\",\n  \"price\": 5200000,\n  \"original_price\": 8900000,\n  \"condition\": \"99% Như mới\",\n  \"location\": \"Hà Nội\",\n  \"description\": \"Tai nghe màu bạc, mua tại Sony Center còn bảo hành 6 tháng. Pin trâu, chống ồn đỉnh cao.\",\n  \"seller_id\": \"{{userId}}\",\n  \"seller_name\": \"Nguyễn Văn A\",\n  \"is_vip\": true\n}"
+              "raw": "{\n  \"title\": \"Tai Nghe Chống Ồn Sony WH-1000XM5 Fullbox\",\n  \"category\": \"do-dien-tu\",\n  \"category_name\": \"Đồ điện tử\",\n  \"trade_type\": \"sell\",\n  \"price\": 5200000,\n  \"original_price\": 8900000,\n  \"condition\": \"99% Như mới\",\n  \"location\": \"Hà Nội\",\n  \"description\": \"Tai nghe màu bạc, mua tại Sony Center còn bảo hành 6 tháng. Pin trâu, chống ồn đỉnh cao.\",\n  \"seller_id\": \"usr-101\",\n  \"seller_name\": \"Nguyễn Văn A\",\n  \"is_vip\": true\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/posts",
+              "raw": "http://localhost:3000/api/posts",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "posts"
               ]
             },
@@ -1110,11 +1189,14 @@
               "raw": "{\n  \"price\": 1000000,\n  \"category\": \"do-dien-tu\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/posts",
+              "raw": "http://localhost:3000/api/posts",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "posts"
               ]
             },
@@ -1143,7 +1225,7 @@
           ]
         },
         {
-          "name": "Cập nhật thông tin tin đăng (PUT /posts/:id)",
+          "name": "Cập nhật thông tin tin đăng theo ID thực tế (PUT /posts/post-101)",
           "request": {
             "method": "PUT",
             "header": [
@@ -1157,16 +1239,19 @@
               "raw": "{\n  \"price\": 11900000,\n  \"description\": \"Giảm giá mạnh cuối tuần cho anh em sinh viên nhanh tay!\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "raw": "http://localhost:3000/api/posts/post-101",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "posts",
-                "{{postId}}"
+                "post-101"
               ]
             },
-            "description": "Người bán cập nhật lại mức giá bán hoặc mô tả sản phẩm."
+            "description": "Người bán cập nhật lại mức giá bán hoặc mô tả sản phẩm cho tin post-101."
           },
           "event": [
             {
@@ -1190,7 +1275,7 @@
           ]
         },
         {
-          "name": "Kiểm duyệt / Đổi trạng thái tin (PATCH /posts/:id/status)",
+          "name": "Kiểm duyệt / Đổi trạng thái tin (PATCH /posts/post-107/status)",
           "request": {
             "method": "PATCH",
             "header": [
@@ -1204,17 +1289,20 @@
               "raw": "{\n  \"status\": \"active\",\n  \"reject_reason\": \"\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/posts/{{postId}}/status",
+              "raw": "http://localhost:3000/api/posts/post-107/status",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "posts",
-                "{{postId}}",
+                "post-107",
                 "status"
               ]
             },
-            "description": "Quản trị viên duyệt tin (active), từ chối tin (rejected) kèm lý do hoặc tạm ẩn tin."
+            "description": "Quản trị viên duyệt tin đăng tai nghe Sony (ID thực tế: post-107 từ pending sang active)."
           },
           "event": [
             {
@@ -1242,21 +1330,24 @@
           ]
         },
         {
-          "name": "Gỡ / Tạm ẩn tin đăng (DELETE /posts/:id)",
+          "name": "Gỡ / Tạm ẩn tin đăng theo ID thực tế (DELETE /posts/post-108)",
           "request": {
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "raw": "http://localhost:3000/api/posts/post-108",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "posts",
-                "{{postId}}"
+                "post-108"
               ]
             },
-            "description": "Chuyển trạng thái tin đăng sang hidden (tạm ẩn khỏi sàn) an toàn."
+            "description": "Chuyển trạng thái tin đăng vợt cầu lông Yonex (ID: post-108) sang hidden (tạm ẩn khỏi sàn) an toàn."
           },
           "event": [
             {
@@ -1291,11 +1382,14 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/users",
+              "raw": "http://localhost:3000/api/users",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "users"
               ]
             },
@@ -1333,17 +1427,21 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/users?role=user",
+              "raw": "http://localhost:3000/api/users?role=user",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "users"
               ],
               "query": [
                 {
                   "key": "role",
-                  "value": "user"
+                  "value": "user",
+                  "description": ""
                 }
               ]
             },
@@ -1376,17 +1474,21 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/users?search=Nguyen",
+              "raw": "http://localhost:3000/api/users?search=Nguyen",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "users"
               ],
               "query": [
                 {
                   "key": "search",
-                  "value": "Nguyen"
+                  "value": "Nguyen",
+                  "description": ""
                 }
               ]
             },
@@ -1414,21 +1516,24 @@
           ]
         },
         {
-          "name": "Lấy thông tin người dùng theo ID",
+          "name": "Lấy thông tin người dùng theo ID thực tế (GET /users/usr-101)",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/users/{{userId}}",
+              "raw": "http://localhost:3000/api/users/usr-101",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "users",
-                "{{userId}}"
+                "usr-101"
               ]
             },
-            "description": "Lấy thông tin cá nhân, số dư ví, điểm Eco và huy hiệu thành viên."
+            "description": "Lấy thông tin cá nhân, số dư ví, điểm Eco và huy hiệu thành viên của Nguyễn Văn A (ID: usr-101)."
           },
           "event": [
             {
@@ -1445,9 +1550,9 @@
                   "    var res = pm.response.json();",
                   "    pm.expect(res.success).to.eql(true);",
                   "});",
-                  "pm.test('User details match requested ID', function () {",
+                  "pm.test('User details match requested ID usr-101', function () {",
                   "    var res = pm.response.json();",
-                  "    pm.expect(res.data.id).to.eql(pm.environment.get('userId'));",
+                  "    pm.expect(res.data.id).to.eql('usr-101');",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -1456,7 +1561,7 @@
           ]
         },
         {
-          "name": "Cập nhật hồ sơ cá nhân (PUT /users/:id)",
+          "name": "Cập nhật hồ sơ cá nhân (PUT /users/usr-101)",
           "request": {
             "method": "PUT",
             "header": [
@@ -1470,16 +1575,19 @@
               "raw": "{\n  \"full_name\": \"Nguyễn Văn A (Đã cập nhật)\",\n  \"phone\": \"0912 345 678\",\n  \"address\": \"Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/users/{{userId}}",
+              "raw": "http://localhost:3000/api/users/usr-101",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "users",
-                "{{userId}}"
+                "usr-101"
               ]
             },
-            "description": "Cập nhật họ tên, số điện thoại và địa chỉ giao dịch mặc định."
+            "description": "Cập nhật họ tên, số điện thoại và địa chỉ giao dịch mặc định của người dùng usr-101."
           },
           "event": [
             {
@@ -1503,7 +1611,7 @@
           ]
         },
         {
-          "name": "Đổi mật khẩu tài khoản (PUT /users/:id/password)",
+          "name": "Đổi mật khẩu tài khoản (PUT /users/usr-101/password)",
           "request": {
             "method": "PUT",
             "header": [
@@ -1517,17 +1625,20 @@
               "raw": "{\n  \"current_password\": \"user123\",\n  \"new_password\": \"user123\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/users/{{userId}}/password",
+              "raw": "http://localhost:3000/api/users/usr-101/password",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "users",
-                "{{userId}}",
+                "usr-101",
                 "password"
               ]
             },
-            "description": "Xác thực mật khẩu hiện tại trong CSDL và cập nhật mật khẩu mới (tối thiểu 6 ký tự)."
+            "description": "Xác thực mật khẩu hiện tại trong CSDL và cập nhật mật khẩu mới (tối thiểu 6 ký tự) cho usr-101."
           },
           "event": [
             {
@@ -1565,13 +1676,16 @@
               "raw": "{\n  \"current_password\": \"mat_khau_cu_sai_999\",\n  \"new_password\": \"matkhaumoi123\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/users/{{userId}}/password",
+              "raw": "http://localhost:3000/api/users/usr-101/password",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "users",
-                "{{userId}}",
+                "usr-101",
                 "password"
               ]
             },
@@ -1600,22 +1714,25 @@
           ]
         },
         {
-          "name": "Khóa / Mở khóa tài khoản thành viên (Admin Action)",
+          "name": "Khóa / Mở khóa tài khoản thành viên (Admin Action trên usr-102)",
           "request": {
             "method": "PATCH",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/users/{{partnerId}}/toggle-lock",
+              "raw": "http://localhost:3000/api/users/usr-102/toggle-lock",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "users",
-                "{{partnerId}}",
+                "usr-102",
                 "toggle-lock"
               ]
             },
-            "description": "Chuyển đổi trạng thái khóa tài khoản vi phạm (is_locked: true <-> false). Có cơ chế bảo vệ không cho khóa tài khoản Root Admin."
+            "description": "Chuyển đổi trạng thái khóa tài khoản vi phạm của usr-102 (is_locked: true <-> false). Có cơ chế bảo vệ không cho khóa tài khoản Root Admin."
           },
           "event": [
             {
@@ -1643,22 +1760,25 @@
           ]
         },
         {
-          "name": "Alias: Khóa tài khoản (PATCH /users/:id/lock)",
+          "name": "Alias: Khóa tài khoản (PATCH /users/usr-102/lock)",
           "request": {
             "method": "PATCH",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/users/{{partnerId}}/lock",
+              "raw": "http://localhost:3000/api/users/usr-102/lock",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "users",
-                "{{partnerId}}",
+                "usr-102",
                 "lock"
               ]
             },
-            "description": "Đường dẫn tương thích ngược hỗ trợ chức năng khóa người dùng."
+            "description": "Đường dẫn tương thích ngược hỗ trợ chức năng khóa người dùng usr-102."
           },
           "event": [
             {
@@ -1688,27 +1808,31 @@
       "description": "Quản lý dòng tiền số dư ví, nạp tiền đẩy tin VIP, và yêu cầu rút tiền về ngân hàng.",
       "item": [
         {
-          "name": "Tra cứu số dư ví người dùng",
+          "name": "Tra cứu số dư ví người dùng (usr-101)",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/wallet/balance?user_id={{userId}}",
+              "raw": "http://localhost:3000/api/wallet/balance?user_id=usr-101",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "wallet",
                 "balance"
               ],
               "query": [
                 {
                   "key": "user_id",
-                  "value": "{{userId}}"
+                  "value": "usr-101",
+                  "description": ""
                 }
               ]
             },
-            "description": "Truy vấn số dư khả dụng thực tế trong ví của thành viên từ MongoDB."
+            "description": "Truy vấn số dư khả dụng thực tế trong ví của thành viên Nguyễn Văn A (ID: usr-101) từ MongoDB."
           },
           "event": [
             {
@@ -1747,14 +1871,17 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"user_id\": \"{{userId}}\",\n  \"amount\": 100000,\n  \"method\": \"Chuyển khoản VietQR 24/7\"\n}"
+              "raw": "{\n  \"user_id\": \"usr-101\",\n  \"amount\": 100000,\n  \"method\": \"Chuyển khoản VietQR 24/7\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/wallet/deposit",
+              "raw": "http://localhost:3000/api/wallet/deposit",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "wallet",
                 "deposit"
               ]
@@ -1799,14 +1926,17 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"user_id\": \"{{userId}}\",\n  \"amount\": 5000,\n  \"method\": \"VietQR\"\n}"
+              "raw": "{\n  \"user_id\": \"usr-101\",\n  \"amount\": 5000,\n  \"method\": \"VietQR\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/wallet/deposit",
+              "raw": "http://localhost:3000/api/wallet/deposit",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "wallet",
                 "deposit"
               ]
@@ -1847,14 +1977,17 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"user_id\": \"{{userId}}\",\n  \"amount\": 50000,\n  \"bank_info\": \"MBBank - 0912345678 - NGUYEN VAN A\"\n}"
+              "raw": "{\n  \"user_id\": \"usr-101\",\n  \"amount\": 50000,\n  \"bank_info\": \"MBBank - 0912345678 - NGUYEN VAN A\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/wallet/withdraw",
+              "raw": "http://localhost:3000/api/wallet/withdraw",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "wallet",
                 "withdraw"
               ]
@@ -1879,7 +2012,6 @@
                   "pm.test('Withdrawal order created in pending state', function () {",
                   "    var res = pm.response.json();",
                   "    pm.expect(res.transaction.status).to.eql('pending');",
-                  "    if (res.transaction.id) pm.environment.set('transactionId', res.transaction.id);",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -1899,14 +2031,17 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"user_id\": \"{{userId}}\",\n  \"amount\": 20000,\n  \"bank_info\": \"MBBank - 0912345678\"\n}"
+              "raw": "{\n  \"user_id\": \"usr-101\",\n  \"amount\": 20000,\n  \"bank_info\": \"MBBank - 0912345678\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/wallet/withdraw",
+              "raw": "http://localhost:3000/api/wallet/withdraw",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "wallet",
                 "withdraw"
               ]
@@ -1947,14 +2082,17 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"user_id\": \"{{userId}}\",\n  \"amount\": 999999999,\n  \"bank_info\": \"MBBank - 0912345678\"\n}"
+              "raw": "{\n  \"user_id\": \"usr-101\",\n  \"amount\": 999999999,\n  \"bank_info\": \"MBBank - 0912345678\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/wallet/withdraw",
+              "raw": "http://localhost:3000/api/wallet/withdraw",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "wallet",
                 "withdraw"
               ]
@@ -1990,27 +2128,31 @@
       "description": "Tra cứu lịch sử biến động số dư, đối soát giao dịch và phê duyệt/từ chối giải ngân lệnh rút tiền.",
       "item": [
         {
-          "name": "Lịch sử giao dịch ví của người dùng",
+          "name": "Lịch sử giao dịch ví của người dùng (usr-101)",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/wallet/transactions?user_id={{userId}}",
+              "raw": "http://localhost:3000/api/wallet/transactions?user_id=usr-101",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "wallet",
                 "transactions"
               ],
               "query": [
                 {
                   "key": "user_id",
-                  "value": "{{userId}}"
+                  "value": "usr-101",
+                  "description": ""
                 }
               ]
             },
-            "description": "Truy vấn toàn bộ các khoản nạp, rút và thanh toán phí bài đăng của một người dùng cụ thể."
+            "description": "Truy vấn toàn bộ các khoản nạp, rút và thanh toán phí bài đăng của người dùng usr-101."
           },
           "event": [
             {
@@ -2043,11 +2185,14 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/transactions",
+              "raw": "http://localhost:3000/api/transactions",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "transactions"
               ]
             },
@@ -2071,7 +2216,6 @@
                   "pm.test('All transactions returned', function () {",
                   "    var res = pm.response.json();",
                   "    pm.expect(res.data).to.be.an('array');",
-                  "    if (res.data.length > 0) pm.environment.set('transactionId', res.data[0].id);",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -2085,21 +2229,26 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/transactions?type=withdraw&status=pending",
+              "raw": "http://localhost:3000/api/transactions?type=withdraw&status=pending",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "transactions"
               ],
               "query": [
                 {
                   "key": "type",
-                  "value": "withdraw"
+                  "value": "withdraw",
+                  "description": ""
                 },
                 {
                   "key": "status",
-                  "value": "pending"
+                  "value": "pending",
+                  "description": ""
                 }
               ]
             },
@@ -2127,22 +2276,25 @@
           ]
         },
         {
-          "name": "Phê duyệt lệnh rút tiền (PATCH /transactions/:id/approve)",
+          "name": "Phê duyệt lệnh rút tiền theo ID thực tế (PATCH /transactions/tx-103/approve)",
           "request": {
             "method": "PATCH",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/transactions/{{transactionId}}/approve",
+              "raw": "http://localhost:3000/api/transactions/tx-103/approve",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "transactions",
-                "{{transactionId}}",
+                "tx-103",
                 "approve"
               ]
             },
-            "description": "Kế toán phê duyệt giải ngân lệnh rút, chuyển trạng thái giao dịch sang 'completed'."
+            "description": "Kế toán phê duyệt giải ngân lệnh rút tiền chờ duyệt (ID thực tế: tx-103), chuyển trạng thái sang 'completed'."
           },
           "event": [
             {
@@ -2170,22 +2322,25 @@
           ]
         },
         {
-          "name": "Từ chối lệnh rút tiền (PATCH /transactions/:id/reject)",
+          "name": "Từ chối lệnh rút tiền theo ID thực tế (PATCH /transactions/tx-103/reject)",
           "request": {
             "method": "PATCH",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/transactions/{{transactionId}}/reject",
+              "raw": "http://localhost:3000/api/transactions/tx-103/reject",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "transactions",
-                "{{transactionId}}",
+                "tx-103",
                 "reject"
               ]
             },
-            "description": "Từ chối lệnh rút (sai thông tin STK...) và tự động hoàn trả 100% số tiền về ví người dùng."
+            "description": "Từ chối lệnh rút tx-103 (sai thông tin STK...) và tự động hoàn trả 100% số tiền về ví người dùng."
           },
           "event": [
             {
@@ -2213,23 +2368,26 @@
           ]
         },
         {
-          "name": "Alias: Duyệt lệnh rút tiền (PATCH /wallet/withdraw/:id/approve)",
+          "name": "Alias: Duyệt lệnh rút tiền (PATCH /wallet/withdraw/tx-103/approve)",
           "request": {
             "method": "PATCH",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/wallet/withdraw/{{transactionId}}/approve",
+              "raw": "http://localhost:3000/api/wallet/withdraw/tx-103/approve",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "wallet",
                 "withdraw",
-                "{{transactionId}}",
+                "tx-103",
                 "approve"
               ]
             },
-            "description": "Đường dẫn tương thích duyệt rút tiền qua phân hệ ví."
+            "description": "Đường dẫn tương thích duyệt rút tiền qua phân hệ ví cho tx-103."
           },
           "event": [
             {
@@ -2253,23 +2411,26 @@
           ]
         },
         {
-          "name": "Alias: Từ chối lệnh rút tiền (PATCH /wallet/withdraw/:id/reject)",
+          "name": "Alias: Từ chối lệnh rút tiền (PATCH /wallet/withdraw/tx-103/reject)",
           "request": {
             "method": "PATCH",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/wallet/withdraw/{{transactionId}}/reject",
+              "raw": "http://localhost:3000/api/wallet/withdraw/tx-103/reject",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "wallet",
                 "withdraw",
-                "{{transactionId}}",
+                "tx-103",
                 "reject"
               ]
             },
-            "description": "Đường dẫn tương thích từ chối rút tiền qua phân hệ ví."
+            "description": "Đường dẫn tương thích từ chối rút tiền qua phân hệ ví cho tx-103."
           },
           "event": [
             {
@@ -2304,11 +2465,14 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/eco/gifts",
+              "raw": "http://localhost:3000/api/eco/gifts",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "eco",
                 "gifts"
               ]
@@ -2334,7 +2498,6 @@
                   "    var res = pm.response.json();",
                   "    pm.expect(res.data).to.be.an('array');",
                   "    pm.expect(res.data.length).to.be.above(0);",
-                  "    if (res.data.length > 0) pm.environment.set('giftId', res.data[0].id);",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -2357,11 +2520,14 @@
               "raw": "{\n  \"title\": \"Bộ Ống Hút Inox 304 Thân Thiện Môi Trường\",\n  \"cost\": 20,\n  \"stock\": 100,\n  \"icon\": \"fa-leaf\",\n  \"desc\": \"Gồm 3 ống hút inox và cọ rửa vệ sinh tiện lợi mang theo\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/eco/gifts",
+              "raw": "http://localhost:3000/api/eco/gifts",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "eco",
                 "gifts"
               ]
@@ -2391,7 +2557,7 @@
           ]
         },
         {
-          "name": "Cập nhật quà tặng xanh (PUT /eco/gifts/:id)",
+          "name": "Cập nhật quà tặng xanh theo ID thực tế (PUT /eco/gifts/gift-101)",
           "request": {
             "method": "PUT",
             "header": [
@@ -2405,17 +2571,20 @@
               "raw": "{\n  \"cost\": 25,\n  \"stock\": 80\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/eco/gifts/{{giftId}}",
+              "raw": "http://localhost:3000/api/eco/gifts/gift-101",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "eco",
                 "gifts",
-                "{{giftId}}"
+                "gift-101"
               ]
             },
-            "description": "Điều chỉnh số điểm đổi hoặc số lượng tồn kho của quà tặng."
+            "description": "Điều chỉnh số điểm đổi hoặc số lượng tồn kho của phần quà Túi Vải Canvas Eco (ID thực tế: gift-101)."
           },
           "event": [
             {
@@ -2450,19 +2619,22 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"user_id\": \"{{adminId}}\",\n  \"gift_id\": \"{{giftId}}\"\n}"
+              "raw": "{\n  \"user_id\": \"usr-admin\",\n  \"gift_id\": \"gift-101\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/eco/exchange",
+              "raw": "http://localhost:3000/api/eco/exchange",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "eco",
                 "exchange"
               ]
             },
-            "description": "Sử dụng điểm Eco tích lũy để nhận voucher/quà tặng xanh. Điểm được trừ và trừ 1 đơn vị tồn kho trong MongoDB."
+            "description": "Sử dụng điểm Eco tích lũy của usr-admin để nhận voucher Túi vải Canvas (gift-101). Điểm được trừ và trừ 1 đơn vị tồn kho trong MongoDB."
           },
           "event": [
             {
@@ -2496,11 +2668,14 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/eco/exchanges",
+              "raw": "http://localhost:3000/api/eco/exchanges",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "eco",
                 "exchanges"
               ]
@@ -2529,27 +2704,31 @@
           ]
         },
         {
-          "name": "Lịch sử đổi quà của người dùng cụ thể",
+          "name": "Lịch sử đổi quà của người dùng cụ thể (usr-101)",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/eco/exchanges?user_id={{userId}}",
+              "raw": "http://localhost:3000/api/eco/exchanges?user_id=usr-101",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "eco",
                 "exchanges"
               ],
               "query": [
                 {
                   "key": "user_id",
-                  "value": "{{userId}}"
+                  "value": "usr-101",
+                  "description": ""
                 }
               ]
             },
-            "description": "Truy vấn lịch sử các phần quà đã đổi của thành viên hiện tại phục vụ trang eco-rewards.html."
+            "description": "Truy vấn lịch sử các phần quà đã đổi của thành viên usr-101 phục vụ trang eco-rewards.html."
           },
           "event": [
             {
@@ -2584,11 +2763,14 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/reports",
+              "raw": "http://localhost:3000/api/reports",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "reports"
               ]
             },
@@ -2612,7 +2794,6 @@
                   "pm.test('Reports array returned', function () {",
                   "    var res = pm.response.json();",
                   "    pm.expect(res.data).to.be.an('array');",
-                  "    if (res.data.length > 0) pm.environment.set('reportId', res.data[0].id);",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -2626,17 +2807,21 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/reports?status=pending",
+              "raw": "http://localhost:3000/api/reports?status=pending",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "reports"
               ],
               "query": [
                 {
                   "key": "status",
-                  "value": "pending"
+                  "value": "pending",
+                  "description": ""
                 }
               ]
             },
@@ -2675,14 +2860,17 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"target_id\": \"{{postId}}\",\n  \"target_title\": \"iPhone 12 Pro Max\",\n  \"target_seller\": \"Người bán ReMarket\",\n  \"reported_by\": \"Người Dùng Cảnh Giác\",\n  \"violation_type\": \"rules\",\n  \"reason\": \"Hình ảnh sao chép từ mạng và có dấu hiệu yêu cầu cọc tiền trước\",\n  \"severity\": \"medium\"\n}"
+              "raw": "{\n  \"target_id\": \"post-101\",\n  \"target_title\": \"iPhone 12 Pro Max\",\n  \"target_seller\": \"Nguyễn Văn A\",\n  \"reported_by\": \"Trần Minh Đức\",\n  \"violation_type\": \"rules\",\n  \"reason\": \"Hình ảnh sao chép từ mạng và có dấu hiệu yêu cầu cọc tiền trước\",\n  \"severity\": \"medium\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/reports",
+              "raw": "http://localhost:3000/api/reports",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "reports"
               ]
             },
@@ -2711,22 +2899,25 @@
           ]
         },
         {
-          "name": "Bác bỏ báo cáo sai sự thật (PATCH /reports/:id/dismiss)",
+          "name": "Bác bỏ báo cáo sai sự thật theo ID thực tế (PATCH /reports/rep-101/dismiss)",
           "request": {
             "method": "PATCH",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/reports/{{reportId}}/dismiss",
+              "raw": "http://localhost:3000/api/reports/rep-101/dismiss",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "reports",
-                "{{reportId}}",
+                "rep-101",
                 "dismiss"
               ]
             },
-            "description": "Admin xác minh tin đăng hợp lệ và bác bỏ khiếu nại sai lệch."
+            "description": "Admin xác minh tin đăng hợp lệ và bác bỏ khiếu nại sai lệch cho báo cáo rep-101."
           },
           "event": [
             {
@@ -2754,22 +2945,25 @@
           ]
         },
         {
-          "name": "Tạm ẩn tin đăng vi phạm (PATCH /reports/:id/hide-post)",
+          "name": "Tạm ẩn tin đăng vi phạm theo ID thực tế (PATCH /reports/rep-101/hide-post)",
           "request": {
             "method": "PATCH",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/reports/{{reportId}}/hide-post",
+              "raw": "http://localhost:3000/api/reports/rep-101/hide-post",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "reports",
-                "{{reportId}}",
+                "rep-101",
                 "hide-post"
               ]
             },
-            "description": "Admin tạm ẩn tin đăng vi phạm khỏi sàn mua bán công khai."
+            "description": "Admin tạm ẩn tin đăng vi phạm liên quan đến báo cáo rep-101 khỏi sàn mua bán công khai."
           },
           "event": [
             {
@@ -2797,22 +2991,25 @@
           ]
         },
         {
-          "name": "Alias: Tạm ẩn tin vi phạm (PATCH /reports/:id/hide)",
+          "name": "Alias: Tạm ẩn tin vi phạm (PATCH /reports/rep-101/hide)",
           "request": {
             "method": "PATCH",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/reports/{{reportId}}/hide",
+              "raw": "http://localhost:3000/api/reports/rep-101/hide",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "reports",
-                "{{reportId}}",
+                "rep-101",
                 "hide"
               ]
             },
-            "description": "Đường dẫn tương thích tạm ẩn tin vi phạm."
+            "description": "Đường dẫn tương thích tạm ẩn tin vi phạm cho rep-101."
           },
           "event": [
             {
@@ -2836,22 +3033,25 @@
           ]
         },
         {
-          "name": "Khóa bài đăng vi phạm (PATCH /reports/:id/lock-post)",
+          "name": "Khóa bài đăng vi phạm theo ID thực tế (PATCH /reports/rep-101/lock-post)",
           "request": {
             "method": "PATCH",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/reports/{{reportId}}/lock-post",
+              "raw": "http://localhost:3000/api/reports/rep-101/lock-post",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "reports",
-                "{{reportId}}",
+                "rep-101",
                 "lock-post"
               ]
             },
-            "description": "Chuyển bài đăng sang trạng thái rejected vĩnh viễn và đánh dấu báo cáo resolved."
+            "description": "Chuyển bài đăng sang trạng thái rejected vĩnh viễn và đánh dấu báo cáo rep-101 resolved."
           },
           "event": [
             {
@@ -2875,22 +3075,25 @@
           ]
         },
         {
-          "name": "Alias: Khóa bài đăng vi phạm (PATCH /reports/:id/lock)",
+          "name": "Alias: Khóa bài đăng vi phạm (PATCH /reports/rep-101/lock)",
           "request": {
             "method": "PATCH",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/reports/{{reportId}}/lock",
+              "raw": "http://localhost:3000/api/reports/rep-101/lock",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "reports",
-                "{{reportId}}",
+                "rep-101",
                 "lock"
               ]
             },
-            "description": "Đường dẫn tương thích khóa bài đăng vi phạm."
+            "description": "Đường dẫn tương thích khóa bài đăng vi phạm cho rep-101."
           },
           "event": [
             {
@@ -2920,26 +3123,30 @@
       "description": "Hệ thống tin nhắn trực tiếp giữa người mua và người bán, gắn chặt với ngữ cảnh món đồ.",
       "item": [
         {
-          "name": "Lấy danh sách cuộc trò chuyện của người dùng",
+          "name": "Lấy danh sách cuộc trò chuyện của người dùng (usr-101)",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/conversations?user_id={{userId}}",
+              "raw": "http://localhost:3000/api/conversations?user_id=usr-101",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "conversations"
               ],
               "query": [
                 {
                   "key": "user_id",
-                  "value": "{{userId}}"
+                  "value": "usr-101",
+                  "description": ""
                 }
               ]
             },
-            "description": "Lấy toàn bộ các luồng đàm phán mà người dùng đóng vai trò người mua hoặc người bán."
+            "description": "Lấy toàn bộ các luồng đàm phán mà usr-101 đóng vai trò người mua hoặc người bán."
           },
           "event": [
             {
@@ -2959,7 +3166,6 @@
                   "pm.test('Conversations list returned', function () {",
                   "    var res = pm.response.json();",
                   "    pm.expect(res.data).to.be.an('array');",
-                  "    if (res.data.length > 0) pm.environment.set('conversationId', res.data[0].id);",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -2979,18 +3185,21 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"post_id\": \"{{postId}}\",\n  \"buyer_id\": \"{{userId}}\",\n  \"user1_name\": \"Nguyễn Văn A\",\n  \"user2_name\": \"Trần Minh Đức\"\n}"
+              "raw": "{\n  \"post_id\": \"post-101\",\n  \"buyer_id\": \"usr-102\",\n  \"user1_name\": \"Trần Minh Đức\",\n  \"user2_name\": \"Nguyễn Văn A\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/conversations",
+              "raw": "http://localhost:3000/api/conversations",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "conversations"
               ]
             },
-            "description": "Khởi tạo cuộc hội thoại mới gắn với bài đăng hoặc trả về hội thoại đã có sẵn giữa 2 bên."
+            "description": "Khởi tạo cuộc hội thoại mới gắn với bài đăng post-101 hoặc trả về hội thoại đã có sẵn giữa 2 bên."
           },
           "event": [
             {
@@ -3004,7 +3213,6 @@
                   "    var res = pm.response.json();",
                   "    pm.expect(res.success).to.eql(true);",
                   "    pm.expect(res.data).to.be.an('object');",
-                  "    if (res.data.id) pm.environment.set('conversationId', res.data.id);",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -3013,7 +3221,7 @@
           ]
         },
         {
-          "name": "Gửi tin nhắn trong hội thoại (POST /conversations/:id/messages)",
+          "name": "Gửi tin nhắn trong hội thoại theo ID thực tế (POST /conversations/conv-101/messages)",
           "request": {
             "method": "POST",
             "header": [
@@ -3024,20 +3232,23 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"sender_id\": \"{{userId}}\",\n  \"sender_name\": \"Nguyễn Văn A\",\n  \"content\": \"Chào bạn, sản phẩm này còn đẩy đủ phụ kiện không bạn?\"\n}"
+              "raw": "{\n  \"sender_id\": \"usr-102\",\n  \"sender_name\": \"Trần Minh Đức\",\n  \"content\": \"Chào bạn, sản phẩm này còn đầy đủ phụ kiện zin theo máy không bạn?\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/conversations/{{conversationId}}/messages",
+              "raw": "http://localhost:3000/api/conversations/conv-101/messages",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "conversations",
-                "{{conversationId}}",
+                "conv-101",
                 "messages"
               ]
             },
-            "description": "Đẩy tin nhắn văn bản vào cuộc trò chuyện thời gian thực."
+            "description": "Đẩy tin nhắn văn bản vào cuộc trò chuyện thời gian thực conv-101."
           },
           "event": [
             {
@@ -3072,26 +3283,30 @@
       "description": "Quản lý danh mục bài đăng đã lưu yêu thích (Bookmark) của người dùng.",
       "item": [
         {
-          "name": "Lấy danh sách tin đã lưu yêu thích",
+          "name": "Lấy danh sách tin đã lưu yêu thích (usr-101)",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/favorites?user_id={{userId}}",
+              "raw": "http://localhost:3000/api/favorites?user_id=usr-101",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "favorites"
               ],
               "query": [
                 {
                   "key": "user_id",
-                  "value": "{{userId}}"
+                  "value": "usr-101",
+                  "description": ""
                 }
               ]
             },
-            "description": "Truy vấn danh sách các bài đăng người dùng đã nhấp thả tim."
+            "description": "Truy vấn danh sách các bài đăng người dùng Nguyễn Văn A (usr-101) đã nhấp thả tim."
           },
           "event": [
             {
@@ -3130,14 +3345,17 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"user_id\": \"{{userId}}\",\n  \"post_id\": \"{{postId}}\"\n}"
+              "raw": "{\n  \"user_id\": \"usr-101\",\n  \"post_id\": \"post-101\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/favorites/toggle",
+              "raw": "http://localhost:3000/api/favorites/toggle",
+              "protocol": "http",
               "host": [
-                "{{baseUrl}}"
+                "localhost"
               ],
+              "port": "3000",
               "path": [
+                "api",
                 "favorites",
                 "toggle"
               ]

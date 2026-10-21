@@ -1,210 +1,282 @@
 # HƯỚNG DẪN KIỂM THỬ TOÀN DIỆN RESTFUL API BẰNG POSTMAN — REMARKET
 
-Tài liệu này cung cấp hướng dẫn đầy đủ về bộ **Postman Collection v2.1** và **Postman Environment** chính thức của dự án ReMarket, bao gồm hướng dẫn import, cấu hình biến môi trường, cơ chế xác thực phiên (Cookie Session), danh mục chi tiết 11 thư mục với toàn bộ 69 requests, và kết quả kiểm thử tự động đạt 100% thành công.
+> **Phiên bản Collection:** v2.1 (Chuẩn hóa theo kiến thức bài học Node.js WEB503)  
+> **Cập nhật:** 22/10/2026  
+> **Đặc điểm nổi bật:** 100% URL trong Collection sử dụng **đường dẫn trực tiếp, đầy đủ** (ví dụ: `http://localhost:3000/api/categories/cat-1`), **hoàn toàn không chứa biến `{{baseUrl}}` hay `{{id}}` trong URL**, giúp sinh viên và người kiểm thử dễ đọc, dễ chạy, dễ debug và đối chiếu ngay lập tức.
 
 ---
 
 ## 1. TỔNG QUAN BỘ TÀI LIỆU POSTMAN
 
-Toàn bộ các file cấu hình kiểm thử Postman được lưu trữ tại thư mục `docs/postman/`:
+Tất cả các tài nguyên kiểm thử được đặt trong thư mục `docs/postman/`:
 
 | Tên File | Định dạng | Mô tả chức năng |
 | :--- | :--- | :--- |
-| **`docs/postman/ReMarket.postman_collection.json`** | Postman Collection v2.1.0 | Chứa **11 Folder** và **69 Requests** kiểm thử phủ 100% các endpoint thực tế của Backend, kèm sẵn kịch bản kiểm thử tự động (`pm.test`). |
-| **`docs/postman/ReMarket.postman_environment.json`** | Postman Environment | Chứa toàn bộ các biến môi trường cấu hình sẵn (`baseUrl`, các ID thực thể mẫu, session token). |
+| **`docs/postman/ReMarket.postman_collection.json`** | Postman Collection v2.1.0 | Chứa **11 Folder** và **69 Requests** kiểm thử phủ 100% các endpoint thực tế của Backend. Toàn bộ URL đều là đường dẫn trực tiếp đầy đủ, tích hợp kịch bản kiểm thử tự động (`pm.test`). |
+| **`docs/postman/ReMarket.postman_environment.json`** | Postman Environment | Chứa các thông tin cấu hình và ID thực thể tham chiếu phục vụ người dùng. |
 
-### Các điểm nổi bật của Postman Collection:
-1. **Phủ 100% Router Backend**: Ánh xạ đầy đủ tất cả các route khai báo trong `backend/routes/api.js` qua 9 Controllers (`auth`, `category`, `post`, `user`, `wallet`, `eco`, `report`, `conversation`, `favorite`).
-2. **Đầy đủ 5 phương thức HTTP**: `GET`, `POST`, `PUT`, `PATCH`, `DELETE`.
-3. **Bao phủ kịch bản đa chiều**:
-   - **Happy Path**: Tạo mới, truy vấn, cập nhật, duyệt trạng thái thành công.
-   - **Filter & Search Query**: Lọc theo `category`, `status`, `role`, `user_id`, `seller_id`, tìm kiếm theo `search`.
-   - **Route Aliases**: Kiểm thử các route đồng nghĩa phục vụ tính tương thích (`/products` $\leftrightarrow$ `/posts`, `/categories/:id/status` $\leftrightarrow$ `/toggle`, `/reports/:id/lock` $\leftrightarrow$ `/lock-post`).
-   - **Negative Tests (Edge Cases & Validation)**: Kiểm tra mã lỗi `400 Bad Request` (thiếu dữ liệu, số tiền nạp/rút sai hạn mức, trùng slug, trùng email), `401 Unauthorized` (sai mật khẩu), `404 Not Found` (truy vấn ID không tồn tại).
-4. **Tự động hóa với biến động (Dynamic Variables)**: Sử dụng các biến động tiêu chuẩn của Postman như `{{$timestamp}}` cho email và slug để các bài test tạo mới luôn độc nhất và chạy lại thành công vô tận mà không bị lỗi Unique Constraint của MongoDB.
-5. **Kiểm thử tự động tích hợp (`pm.test`)**: Mỗi request đều tích hợp sẵn các đoạn mã kiểm thử JavaScript để kiểm tra Status Code, Header `Content-Type: application/json`, cờ `success: true/false`, và cấu trúc dữ liệu trả về (`data`, `id`, `balance`, `eco_points`).
+### Các nguyên tắc chuẩn hóa bắt buộc đã thực hiện:
+1. **Không dùng biến trong URL request:** Mọi request đều khai báo URL tuyệt đối bắt đầu bằng `http://localhost:3000/api/...`. Không còn các biến như `{{baseUrl}}`, `{{categoryId}}`, `{{postId}}`, `{{userId}}` trong trường URL.
+2. **Không để placeholder `:id` trong URL:** Mọi endpoint cần ID đều được điền sẵn một **ID thực tế** tồn tại trong CSDL seed của ReMarket (`cat-1`, `post-101`, `usr-101`, `tx-103`, `gift-101`, `rep-101`, `conv-101`).
+3. **Phân bổ Status Code chính xác theo chuẩn RESTful:**
+   - `200 OK`: Truy vấn danh sách, xem chi tiết, cập nhật, chuyển trạng thái thành công.
+   - `201 Created`: Thêm mới tin đăng, danh mục, quà tặng Eco, đăng ký tài khoản.
+   - `400 Bad Request`: Validation lỗi đầu vào (thiếu tiêu đề, sai định mức ví, trùng email).
+   - `401 Unauthorized`: Sai mật khẩu đăng nhập.
+   - `404 Not Found`: Truy vấn tài nguyên với ID không tồn tại.
+4. **Bảo toàn CSDL:** Kiểm thử tự động được cô lập trên CSDL `ReMarket_test`, bảo toàn 100% dữ liệu gốc trong CSDL chính `ReMarket`.
 
 ---
 
-## 2. HƯỚNG DẪN IMPORT VÀO POSTMAN
+## 2. QUY TRÌNH TỪNG BƯỚC THIẾT LẬP VÀ CHẠY KIỂM THỬ
 
-### Bước 1: Mở chức năng Import
-1. Khởi động ứng dụng **Postman** trên máy tính.
-2. Nhấp vào nút **Import** ở góc trên bên trái giao diện (hoặc nhấn phím tắt `Ctrl + O`).
+### Bước 1: Khởi động MongoDB Community Server
+Đảm bảo dịch vụ MongoDB trên máy tính đang hoạt động:
+```powershell
+# Kiểm tra dịch vụ MongoDB trên Windows
+Get-Service MongoDB
 
-### Bước 2: Import Collection và Environment
-1. Kéo thả hoặc chọn 2 file sau từ thư mục dự án:
-   - `docs/postman/ReMarket.postman_collection.json`
-   - `docs/postman/ReMarket.postman_environment.json`
-2. Nhấp **Import** để hoàn tất nạp dữ liệu.
+# Nếu dịch vụ chưa chạy, khởi động bằng lệnh:
+net start MongoDB
+```
 
-### Bước 3: Kích hoạt Environment
-1. Nhìn vào góc trên bên phải màn hình Postman (khu vực chọn môi trường).
-2. Nhấp vào dropdown và chọn: **`ReMarket Local Environment`**.
-3. Biến môi trường sẽ hiển thị các giá trị mặc định:
+### Bước 2: Khởi động Backend ReMarket
+Mở terminal tại thư mục dự án và khởi chạy máy chủ Express:
+```bash
+cd backend
+npm start
+```
+Khi máy chủ sẵn sàng, console sẽ hiển thị:
+```text
+[MongoDB Connected] Kết nối thành công! Host: 127.0.0.1 | DB: ReMarket
+[Seed] Dữ liệu mẫu MongoDB đã được kiểm tra và sẵn sàng!
+Server running on http://localhost:3000
+```
 
-| Biến (Variable) | Giá trị mặc định | Giải thích |
-| :--- | :--- | :--- |
-| `baseUrl` | `http://localhost:3000/api` | Địa chỉ gốc của RESTful API ReMarket |
-| `userId` | `usr-101` | ID thành viên mẫu (Nguyễn Văn A) |
-| `adminId` | `usr-admin` | ID tài khoản Quản trị viên ReMarket |
-| `partnerId` | `usr-102` | ID đối tác trao đổi (Trần Minh Đức) |
-| `postId` | `post-101` | ID tin đăng mẫu (iPhone 13 Pro Max) |
-| `categoryId` | `cat-1` | ID danh mục mẫu (Đồ điện tử) |
-| `giftId` | `gift-101` | ID quà tặng mẫu (Túi vải Canvas Eco) |
-| `reportId` | `rep-101` | ID báo cáo vi phạm mẫu |
-| `transactionId` | `tx-103` | ID giao dịch rút tiền mẫu |
-| `conversationId`| `conv-101` | ID phòng chat mẫu |
+### Bước 3: Import Collection vào Postman
+1. Mở ứng dụng **Postman**.
+2. Nhấp nút **Import** (hoặc nhấn `Ctrl + O`).
+3. Kéo thả file `docs/postman/ReMarket.postman_collection.json` vào Postman.
+4. Nhấp **Import** để hoàn tất. Collection **ReMarket REST API Full Collection** sẽ xuất hiện ở thanh bên trái.
+
+### Bước 4: Chạy Request đầu tiên (Health Check)
+1. Trong Collection, mở thư mục `01. Health & System`.
+2. Chọn request: **`Kiểm tra tình trạng máy chủ (Health Check)`**.
+3. Nhấp nút **Send**. URL request là: `http://localhost:3000/api/health`.
+4. Response trả về mã `200 OK` với nội dung:
+```json
+{
+  "status": "ok",
+  "service": "ReMarket REST API",
+  "uptime": 120,
+  "timestamp": "2026-10-22T03:15:00.000Z",
+  "database": "connected"
+}
+```
 
 ---
 
 ## 3. CƠ CHẾ XÁC THỰC PHIÊN (COOKIE SESSION & COOKIE JAR)
 
-Hệ thống ReMarket sử dụng cơ chế xác thực phiên bằng Cookie (`remarket_user` và `remarket_role`).
+Hệ thống ReMarket áp dụng cơ chế xác thực phiên bằng Cookie (`remarket_user` và `remarket_role`) theo đúng kiến thức bài học Web Backend:
 
-- **Tính năng tự động của Postman**: 
-  Khi bạn chạy request **`POST Đăng nhập Thành viên mẫu`** hoặc **`POST Đăng nhập Quản trị viên`** trong thư mục `02. Authentication (Auth)`, Backend ReMarket sẽ trả về header `Set-Cookie`.
-- Postman tự động lưu các cookie này vào **Cookie Jar** (`localhost`).
-- Tất cả các request tiếp theo (như tạo bài đăng, nạp tiền ví, đổi quà xanh, gửi tin nhắn, phê duyệt giao dịch) sẽ **tự động đính kèm Cookie** này trong header gửi lên máy chủ mà không cần phải copy-paste token thủ công.
-- Khi cần đăng xuất hoặc làm mới phiên, chỉ cần chạy request **`POST Đăng xuất tài khoản`**.
+1. **Đăng nhập:** 
+   - Chạy request `Đăng nhập Thành viên mẫu (Demo User)` trong folder `02. Authentication (Auth)` với tài khoản `user@remarket.vn` / `user123`.
+   - Hoặc chạy `Đăng nhập Quản trị viên (Admin)` với `admin@remarket.vn` / `admin123`.
+2. **Cơ chế Cookie Jar tự động:** 
+   - Postman sẽ tự động bắt lấy header `Set-Cookie` trả về từ Backend và lưu vào **Cookie Jar** cho domain `localhost`.
+   - Các request sau đó (như đăng tin, nạp tiền ví, đổi quà, duyệt giao dịch) sẽ tự động gửi kèm Cookie phiên này lên máy chủ.
+3. **Kiểm tra phiên:** 
+   - Gửi request `GET http://localhost:3000/api/auth/me`. Backend sẽ đọc `req.cookies.remarket_user` và trả về thông tin người dùng đang đăng nhập cùng `authenticated: true`.
+4. **Đăng xuất:** 
+   - Gửi request `POST http://localhost:3000/api/auth/logout` để xóa sạch cookie phiên.
 
 ---
 
-## 4. BẢNG DANH MỤC CHI TIẾT 11 FOLDER & 69 REQUESTS
+## 4. HƯỚNG DẪN LẤY ID THỰC TẾ & ĐỐI CHIẾU MONGODB COMPASS
 
-Dưới đây là danh mục toàn bộ 69 requests được tổ chức khoa học trong 11 Folder:
+### 4.1. Cách lấy ID thực tế từ Response API
+Khi cần thao tác với một bản ghi cụ thể:
+1. Chạy request **Danh sách** tương ứng (ví dụ: `GET http://localhost:3000/api/posts` hoặc `GET http://localhost:3000/api/categories`).
+2. Xem mảng `data` trong JSON response, sao chép giá trị trường `id` (ví dụ `post-101`) hoặc trường `_id` (MongoDB ObjectId).
+3. Backend ReMarket hỗ trợ tìm kiếm linh hoạt cả hai loại ID:
+   ```javascript
+   { $or: [{ id: id }, { _id: (id.match(/^[0-9a-fA-F]{24}$/) ? id : null) }] }
+   ```
+4. Dán ID này vào URL request chi tiết để kiểm thử.
+
+### 4.2. Bảng ID mẫu mặc định có sẵn trong hệ thống (Seed Data)
+Các ID này đã được điền sẵn vào URL của Collection, người kiểm thử có thể bấm **Send** ngay mà không cần cấu hình:
+
+| Phân hệ | ID thực tế | Tên tài nguyên / Mô tả | Thuộc tính quan trọng |
+| :--- | :--- | :--- | :--- |
+| **Category** | `cat-1` | Đồ điện tử | `slug: "do-dien-tu"`, `co2_quota: 15` |
+| **Post** | `post-101` | iPhone 12 Pro Max VN/A | `status: "active"`, `price: 12500000` |
+| **Post (Pending)** | `post-107` | Tai nghe Sony WH-1000XM4 | `status: "pending"` (dùng cho test Admin duyệt tin) |
+| **Post (Delete)** | `post-108` | Vợt cầu lông Yonex | Dùng cho test gỡ tin `DELETE` sang `hidden` |
+| **User (Thành viên)** | `usr-101` | Nguyễn Văn A (`user@remarket.vn`) | `role: "user"`, `wallet_balance: 500000`, `eco_points: 280` |
+| **User (Admin)** | `usr-admin`| Quản Trị Viên (`admin@remarket.vn`) | `role: "admin"`, `wallet_balance: 10000000` |
+| **User (Đối tác)** | `usr-102` | Trần Minh Đức (`tranminhduc@gmail.com`) | `role: "user"`, dùng test chat và khóa tài khoản |
+| **Transaction** | `tx-103` | Yêu cầu rút 200.000đ về ngân hàng | `status: "pending"` (dùng test duyệt/từ chối rút tiền) |
+| **EcoGift** | `gift-101` | Túi Vải Canvas Eco ReMarket | `cost: 50`, `stock: 95` (dùng test đổi quà) |
+| **Report** | `rep-101` | Báo cáo vi phạm tin post-107 | `status: "pending"` (dùng test xử lý vi phạm) |
+| **Conversation** | `conv-101` | Hội thoại giữa usr-102 và usr-101 | Dùng test gửi tin nhắn chat thời gian thực |
+
+### 4.3. Đối chiếu dữ liệu bằng MongoDB Compass
+1. Mở **MongoDB Compass**, kết nối tới `mongodb://127.0.0.1:27017/`.
+2. Mở cơ sở dữ liệu **`ReMarket`**.
+3. Bạn sẽ thấy 9 Collections:
+   - `users`: Quản lý tài khoản, số dư ví, điểm thưởng Eco.
+   - `posts`: Quản lý tin đăng đồ cũ, trạng thái duyệt (`active`, `pending`, `rejected`, `hidden`), quota $\text{CO}_2$.
+   - `categories`: Quản lý danh mục ngành hàng.
+   - `transactions`: Lịch sử nạp/rút tiền ví và thanh toán bài VIP.
+   - `ecogifts`: Danh mục quà tặng xanh.
+   - `ecoexchanges`: Lịch sử đổi quà của người dùng.
+   - `reports`: Tiếp nhận tố giác vi phạm bài viết.
+   - `conversations`: Lưu trữ luồng chat và danh sách tin nhắn.
+   - `favorites`: Lưu trữ bài đăng yêu thích theo `user_id` và `post_id`.
+4. Sau khi gửi request trên Postman (như nạp tiền, đổi quà), nhấn nút **Refresh** trong Compass để thấy dữ liệu thay đổi tức thì.
+
+---
+
+## 5. BẢNG DANH MỤC TOÀN BỘ 69 REQUESTS (URL TRỰC TIẾP 100%)
+
+Dưới đây là bảng tra cứu đầy đủ 69 requests trong Collection, phân bổ theo 11 nhóm chức năng:
 
 ### 📁 01. Health & System (1 Request)
-| # | Tên Request | Method | Đường dẫn Endpoint | Status Code mong đợi |
-| :---: | :--- | :---: | :--- | :---: |
-| 1 | Kiểm tra tình trạng máy chủ (Health Check) | `GET` | `{{baseUrl}}/health` | `200 OK` |
+| # | Tên Request | Method | URL Trực Tiếp | Status Code |
+| :-: | :--- | :-: | :--- | :-: |
+| 1 | Kiểm tra tình trạng máy chủ (Health Check) | `GET` | `http://localhost:3000/api/health` | `200 OK` |
 
 ### 📁 02. Authentication (Auth) (8 Requests)
-| # | Tên Request | Method | Đường dẫn Endpoint | Status Code mong đợi |
-| :---: | :--- | :---: | :--- | :---: |
-| 2 | Đăng nhập Thành viên mẫu (Demo User) | `POST` | `{{baseUrl}}/auth/login` | `200 OK` |
-| 3 | Đăng nhập Quản trị viên (Admin) | `POST` | `{{baseUrl}}/auth/login` | `200 OK` |
-| 4 | Đăng nhập thất bại - Sai mật khẩu (Negative Test - 401) | `POST` | `{{baseUrl}}/auth/login` | `401 Unauthorized` |
-| 5 | Đăng nhập thất bại - Thiếu thông tin bắt buộc (Negative Test - 400) | `POST` | `{{baseUrl}}/auth/login` | `400 Bad Request` |
-| 6 | Đăng ký tài khoản thành viên mới (POST /auth/register) | `POST` | `{{baseUrl}}/auth/register` | `201 Created` |
-| 7 | Đăng ký thất bại - Trùng Email đã tồn tại (Negative Test - 400) | `POST` | `{{baseUrl}}/auth/register` | `400 Bad Request` |
-| 8 | Kiểm tra phiên làm việc hiện tại (GET /auth/me) | `GET` | `{{baseUrl}}/auth/me` | `200 OK` |
-| 9 | Đăng xuất tài khoản (POST /auth/logout) | `POST` | `{{baseUrl}}/auth/logout` | `200 OK` |
+| # | Tên Request | Method | URL Trực Tiếp | Status Code |
+| :-: | :--- | :-: | :--- | :-: |
+| 2 | Đăng nhập Thành viên mẫu (Demo User) | `POST` | `http://localhost:3000/api/auth/login` | `200 OK` |
+| 3 | Đăng nhập Quản trị viên (Admin) | `POST` | `http://localhost:3000/api/auth/login` | `200 OK` |
+| 4 | Đăng nhập thất bại - Sai mật khẩu (Negative - 401) | `POST` | `http://localhost:3000/api/auth/login` | `401 Unauthorized` |
+| 5 | Đăng nhập thất bại - Thiếu thông tin (Negative - 400) | `POST` | `http://localhost:3000/api/auth/login` | `400 Bad Request` |
+| 6 | Đăng ký tài khoản thành viên mới (POST /auth/register) | `POST` | `http://localhost:3000/api/auth/register` | `201 Created` |
+| 7 | Đăng ký thất bại - Trùng Email đã có (Negative - 400) | `POST` | `http://localhost:3000/api/auth/register` | `400 Bad Request` |
+| 8 | Kiểm tra phiên làm việc hiện tại (GET /auth/me) | `GET` | `http://localhost:3000/api/auth/me` | `200 OK` |
+| 9 | Đăng xuất tài khoản (POST /auth/logout) | `POST` | `http://localhost:3000/api/auth/logout` | `200 OK` |
 
 ### 📁 03. Categories (Ngành hàng) (6 Requests)
-| # | Tên Request | Method | Đường dẫn Endpoint | Status Code mong đợi |
-| :---: | :--- | :---: | :--- | :---: |
-| 10 | Lấy danh sách tất cả danh mục | `GET` | `{{baseUrl}}/categories` | `200 OK` |
-| 11 | Lấy danh mục đang hoạt động (Filter status=active) | `GET` | `{{baseUrl}}/categories?status=active` | `200 OK` |
-| 12 | Thêm danh mục mới (Admin Action) | `POST` | `{{baseUrl}}/categories` | `201 Created` |
-| 13 | Cập nhật danh mục (PUT /categories/:id) | `PUT` | `{{baseUrl}}/categories/{{categoryId}}` | `200 OK` |
-| 14 | Bật/Tắt ẩn hiện danh mục (PATCH /categories/:id/toggle) | `PATCH` | `{{baseUrl}}/categories/{{categoryId}}/toggle` | `200 OK` |
-| 15 | Alias: Bật/Tắt trạng thái (PATCH /categories/:id/status) | `PATCH` | `{{baseUrl}}/categories/{{categoryId}}/status` | `200 OK` |
+| # | Tên Request | Method | URL Trực Tiếp | Status Code |
+| :-: | :--- | :-: | :--- | :-: |
+| 10 | Lấy danh sách tất cả danh mục | `GET` | `http://localhost:3000/api/categories` | `200 OK` |
+| 11 | Lấy danh mục đang hoạt động (Filter status=active) | `GET` | `http://localhost:3000/api/categories?status=active` | `200 OK` |
+| 12 | Thêm danh mục mới (Admin Action) | `POST` | `http://localhost:3000/api/categories` | `201 Created` |
+| 13 | Cập nhật danh mục theo ID thực tế | `PUT` | `http://localhost:3000/api/categories/cat-1` | `200 OK` |
+| 14 | Bật/Tắt ẩn hiện danh mục theo ID | `PATCH` | `http://localhost:3000/api/categories/cat-1/toggle` | `200 OK` |
+| 15 | Alias: Bật/Tắt trạng thái danh mục | `PATCH` | `http://localhost:3000/api/categories/cat-1/status` | `200 OK` |
 
 ### 📁 04. Posts & Products (Tin đăng đồ cũ) (13 Requests)
-| # | Tên Request | Method | Đường dẫn Endpoint | Status Code mong đợi |
-| :---: | :--- | :---: | :--- | :---: |
-| 16 | Lấy danh sách tin đăng mặc định | `GET` | `{{baseUrl}}/posts` | `200 OK` |
-| 17 | Lọc tin đăng theo ngành hàng và trạng thái | `GET` | `{{baseUrl}}/posts?category=do-dien-tu&status=active` | `200 OK` |
-| 18 | Lọc tin đăng theo người bán (My Posts) | `GET` | `{{baseUrl}}/posts?seller_id={{userId}}` | `200 OK` |
-| 19 | Tìm kiếm tin đăng theo từ khóa (Search Keyword) | `GET` | `{{baseUrl}}/posts?search=iPhone` | `200 OK` |
-| 20 | Lấy chi tiết tin đăng theo ID (GET Details) | `GET` | `{{baseUrl}}/posts/{{postId}}` | `200 OK` |
-| 21 | Chi tiết tin đăng không tồn tại (Negative Test - 404) | `GET` | `{{baseUrl}}/posts/post-khong-ton-tai-99999` | `404 Not Found` |
-| 22 | Alias: Lấy danh sách sản phẩm (GET /products) | `GET` | `{{baseUrl}}/products` | `200 OK` |
-| 23 | Alias: Lấy chi tiết sản phẩm (GET /products/:id) | `GET` | `{{baseUrl}}/products/{{postId}}` | `200 OK` |
-| 24 | Đăng tin thanh lý/trao đổi mới (POST /posts) | `POST` | `{{baseUrl}}/posts` | `201 Created` |
-| 25 | Đăng tin thất bại - Thiếu tiêu đề bắt buộc (Negative Test - 400) | `POST` | `{{baseUrl}}/posts` | `400 Bad Request` |
-| 26 | Cập nhật thông tin tin đăng (PUT /posts/:id) | `PUT` | `{{baseUrl}}/posts/{{postId}}` | `200 OK` |
-| 27 | Kiểm duyệt / Đổi trạng thái tin (PATCH /posts/:id/status) | `PATCH` | `{{baseUrl}}/posts/{{postId}}/status` | `200 OK` |
-| 28 | Gỡ / Tạm ẩn tin đăng (DELETE /posts/:id) | `DELETE` | `{{baseUrl}}/posts/{{postId}}` | `200 OK` |
+| # | Tên Request | Method | URL Trực Tiếp | Status Code |
+| :-: | :--- | :-: | :--- | :-: |
+| 16 | Lấy danh sách tin đăng mặc định | `GET` | `http://localhost:3000/api/posts` | `200 OK` |
+| 17 | Lọc tin đăng theo ngành hàng và trạng thái | `GET` | `http://localhost:3000/api/posts?category=do-dien-tu&status=active` | `200 OK` |
+| 18 | Lọc tin đăng theo người bán (My Posts của usr-101) | `GET` | `http://localhost:3000/api/posts?seller_id=usr-101` | `200 OK` |
+| 19 | Tìm kiếm tin đăng theo từ khóa (Search Keyword) | `GET` | `http://localhost:3000/api/posts?search=iPhone` | `200 OK` |
+| 20 | Lấy chi tiết tin đăng theo ID thực tế | `GET` | `http://localhost:3000/api/posts/post-101` | `200 OK` |
+| 21 | Chi tiết tin đăng không tồn tại (Negative - 404) | `GET` | `http://localhost:3000/api/posts/post-khong-ton-tai-99999` | `404 Not Found` |
+| 22 | Alias: Lấy danh sách sản phẩm | `GET` | `http://localhost:3000/api/products` | `200 OK` |
+| 23 | Alias: Lấy chi tiết sản phẩm theo ID | `GET` | `http://localhost:3000/api/products/post-101` | `200 OK` |
+| 24 | Đăng tin thanh lý/trao đổi mới (POST /posts) | `POST` | `http://localhost:3000/api/posts` | `201 Created` |
+| 25 | Đăng tin thất bại - Thiếu tiêu đề (Negative - 400) | `POST` | `http://localhost:3000/api/posts` | `400 Bad Request` |
+| 26 | Cập nhật thông tin tin đăng theo ID thực tế | `PUT` | `http://localhost:3000/api/posts/post-101` | `200 OK` |
+| 27 | Kiểm duyệt / Đổi trạng thái tin | `PATCH` | `http://localhost:3000/api/posts/post-107/status` | `200 OK` |
+| 28 | Gỡ / Tạm ẩn tin đăng theo ID thực tế | `DELETE`| `http://localhost:3000/api/posts/post-108` | `200 OK` |
 
 ### 📁 05. Users & Security (Người dùng & Bảo mật) (9 Requests)
-| # | Tên Request | Method | Đường dẫn Endpoint | Status Code mong đợi |
-| :---: | :--- | :---: | :--- | :---: |
-| 29 | Lấy danh sách tất cả người dùng (Admin) | `GET` | `{{baseUrl}}/users` | `200 OK` |
-| 30 | Lọc danh sách người dùng theo vai trò (Role Filter) | `GET` | `{{baseUrl}}/users?role=user` | `200 OK` |
-| 31 | Tìm kiếm người dùng theo tên hoặc email | `GET` | `{{baseUrl}}/users?search=Nguyen` | `200 OK` |
-| 32 | Lấy thông tin người dùng theo ID | `GET` | `{{baseUrl}}/users/{{userId}}` | `200 OK` |
-| 33 | Cập nhật hồ sơ cá nhân (PUT /users/:id) | `PUT` | `{{baseUrl}}/users/{{userId}}` | `200 OK` |
-| 34 | Đổi mật khẩu tài khoản (PUT /users/:id/password) | `PUT` | `{{baseUrl}}/users/{{userId}}/password` | `200 OK` |
-| 35 | Đổi mật khẩu thất bại - Sai mật khẩu hiện tại (Negative Test - 400) | `PUT` | `{{baseUrl}}/users/{{userId}}/password` | `400 Bad Request` |
-| 36 | Khóa / Mở khóa tài khoản thành viên (Admin Action) | `PATCH` | `{{baseUrl}}/users/{{partnerId}}/toggle-lock` | `200 OK` |
-| 37 | Alias: Khóa tài khoản (PATCH /users/:id/lock) | `PATCH` | `{{baseUrl}}/users/{{partnerId}}/lock` | `200 OK` |
+| # | Tên Request | Method | URL Trực Tiếp | Status Code |
+| :-: | :--- | :-: | :--- | :-: |
+| 29 | Lấy danh sách tất cả người dùng (Admin) | `GET` | `http://localhost:3000/api/users` | `200 OK` |
+| 30 | Lọc danh sách người dùng theo vai trò | `GET` | `http://localhost:3000/api/users?role=user` | `200 OK` |
+| 31 | Tìm kiếm người dùng theo tên hoặc email | `GET` | `http://localhost:3000/api/users?search=Nguyen` | `200 OK` |
+| 32 | Lấy thông tin người dùng theo ID thực tế | `GET` | `http://localhost:3000/api/users/usr-101` | `200 OK` |
+| 33 | Cập nhật hồ sơ cá nhân | `PUT` | `http://localhost:3000/api/users/usr-101` | `200 OK` |
+| 34 | Đổi mật khẩu tài khoản | `PUT` | `http://localhost:3000/api/users/usr-101/password` | `200 OK` |
+| 35 | Đổi mật khẩu thất bại - Sai mật khẩu cũ (Negative - 400)| `PUT` | `http://localhost:3000/api/users/usr-101/password` | `400 Bad Request` |
+| 36 | Khóa / Mở khóa tài khoản thành viên (Admin Action) | `PATCH` | `http://localhost:3000/api/users/usr-102/toggle-lock` | `200 OK` |
+| 37 | Alias: Khóa tài khoản thành viên | `PATCH` | `http://localhost:3000/api/users/usr-102/lock` | `200 OK` |
 
 ### 📁 06. Wallet & Payments (Ví ReMarket Pay) (6 Requests)
-| # | Tên Request | Method | Đường dẫn Endpoint | Status Code mong đợi |
-| :---: | :--- | :---: | :--- | :---: |
-| 38 | Tra cứu số dư ví người dùng | `GET` | `{{baseUrl}}/wallet/balance?user_id={{userId}}` | `200 OK` |
-| 39 | Nạp tiền vào ví ReMarket (Happy Path) | `POST` | `{{baseUrl}}/wallet/deposit` | `200 OK` |
-| 40 | Nạp tiền thất bại - Dưới hạn mức 10.000đ (Negative Test - 400) | `POST` | `{{baseUrl}}/wallet/deposit` | `400 Bad Request` |
-| 41 | Tạo lệnh rút tiền về ngân hàng (Happy Path) | `POST` | `{{baseUrl}}/wallet/withdraw` | `200 OK` |
-| 42 | Rút tiền thất bại - Dưới hạn mức 50.000đ (Negative Test - 400) | `POST` | `{{baseUrl}}/wallet/withdraw` | `400 Bad Request` |
-| 43 | Rút tiền thất bại - Số dư ví không đủ (Negative Test - 400) | `POST` | `{{baseUrl}}/wallet/withdraw` | `400 Bad Request` |
+| # | Tên Request | Method | URL Trực Tiếp | Status Code |
+| :-: | :--- | :-: | :--- | :-: |
+| 38 | Tra cứu số dư ví người dùng (usr-101) | `GET` | `http://localhost:3000/api/wallet/balance?user_id=usr-101` | `200 OK` |
+| 39 | Nạp tiền vào ví ReMarket (Happy Path) | `POST` | `http://localhost:3000/api/wallet/deposit` | `200 OK` |
+| 40 | Nạp tiền thất bại - Dưới hạn mức 10k (Negative - 400) | `POST` | `http://localhost:3000/api/wallet/deposit` | `400 Bad Request` |
+| 41 | Tạo lệnh rút tiền về ngân hàng (Happy Path) | `POST` | `http://localhost:3000/api/wallet/withdraw` | `200 OK` |
+| 42 | Rút tiền thất bại - Dưới hạn mức 50k (Negative - 400) | `POST` | `http://localhost:3000/api/wallet/withdraw` | `400 Bad Request` |
+| 43 | Rút tiền thất bại - Số dư ví không đủ (Negative - 400) | `POST` | `http://localhost:3000/api/wallet/withdraw` | `400 Bad Request` |
 
 ### 📁 07. Transactions (Giao dịch tài chính) (7 Requests)
-| # | Tên Request | Method | Đường dẫn Endpoint | Status Code mong đợi |
-| :---: | :--- | :---: | :--- | :---: |
-| 44 | Lịch sử giao dịch ví của người dùng | `GET` | `{{baseUrl}}/wallet/transactions?user_id={{userId}}` | `200 OK` |
-| 45 | Danh sách toàn bộ giao dịch hệ thống (Admin) | `GET` | `{{baseUrl}}/transactions` | `200 OK` |
-| 46 | Lọc giao dịch theo loại và trạng thái (Withdraw Pending) | `GET` | `{{baseUrl}}/transactions?type=withdraw&status=pending` | `200 OK` |
-| 47 | Phê duyệt lệnh rút tiền (PATCH /transactions/:id/approve) | `PATCH` | `{{baseUrl}}/transactions/{{transactionId}}/approve` | `200 OK` |
-| 48 | Từ chối lệnh rút tiền (PATCH /transactions/:id/reject) | `PATCH` | `{{baseUrl}}/transactions/{{transactionId}}/reject` | `200 OK` |
-| 49 | Alias: Duyệt lệnh rút tiền (PATCH /wallet/withdraw/:id/approve) | `PATCH` | `{{baseUrl}}/wallet/withdraw/{{transactionId}}/approve` | `200 OK` |
-| 50 | Alias: Từ chối lệnh rút tiền (PATCH /wallet/withdraw/:id/reject) | `PATCH` | `{{baseUrl}}/wallet/withdraw/{{transactionId}}/reject` | `200 OK` |
+| # | Tên Request | Method | URL Trực Tiếp | Status Code |
+| :-: | :--- | :-: | :--- | :-: |
+| 44 | Lịch sử giao dịch ví của người dùng (usr-101) | `GET` | `http://localhost:3000/api/wallet/transactions?user_id=usr-101` | `200 OK` |
+| 45 | Danh sách toàn bộ giao dịch hệ thống (Admin) | `GET` | `http://localhost:3000/api/transactions` | `200 OK` |
+| 46 | Lọc giao dịch theo loại và trạng thái (Withdraw Pending)| `GET` | `http://localhost:3000/api/transactions?type=withdraw&status=pending` | `200 OK` |
+| 47 | Phê duyệt lệnh rút tiền theo ID thực tế | `PATCH` | `http://localhost:3000/api/transactions/tx-103/approve` | `200 OK` |
+| 48 | Từ chối lệnh rút tiền theo ID thực tế | `PATCH` | `http://localhost:3000/api/transactions/tx-103/reject` | `200 OK` |
+| 49 | Alias: Duyệt lệnh rút tiền qua phân hệ ví | `PATCH` | `http://localhost:3000/api/wallet/withdraw/tx-103/approve` | `200 OK` |
+| 50 | Alias: Từ chối lệnh rút tiền qua phân hệ ví | `PATCH` | `http://localhost:3000/api/wallet/withdraw/tx-103/reject` | `200 OK` |
 
 ### 📁 08. Eco Rewards (Điểm xanh & Kho quà) (6 Requests)
-| # | Tên Request | Method | Đường dẫn Endpoint | Status Code mong đợi |
-| :---: | :--- | :---: | :--- | :---: |
-| 51 | Lấy danh sách kho quà tặng xanh | `GET` | `{{baseUrl}}/eco/gifts` | `200 OK` |
-| 52 | Thêm quà tặng xanh mới (Admin Action) | `POST` | `{{baseUrl}}/eco/gifts` | `201 Created` |
-| 53 | Cập nhật quà tặng xanh (PUT /eco/gifts/:id) | `PUT` | `{{baseUrl}}/eco/gifts/{{giftId}}` | `200 OK` |
-| 54 | Đổi điểm Eco lấy quà tặng (Happy Path) | `POST` | `{{baseUrl}}/eco/exchange` | `200 OK` |
-| 55 | Lịch sử đổi quà toàn hệ thống (Admin) | `GET` | `{{baseUrl}}/eco/exchanges` | `200 OK` |
-| 56 | Lịch sử đổi quà của người dùng cụ thể | `GET` | `{{baseUrl}}/eco/exchanges?user_id={{userId}}` | `200 OK` |
+| # | Tên Request | Method | URL Trực Tiếp | Status Code |
+| :-: | :--- | :-: | :--- | :-: |
+| 51 | Lấy danh sách kho quà tặng xanh | `GET` | `http://localhost:3000/api/eco/gifts` | `200 OK` |
+| 52 | Thêm quà tặng xanh mới (Admin Action) | `POST` | `http://localhost:3000/api/eco/gifts` | `201 Created` |
+| 53 | Cập nhật quà tặng xanh theo ID thực tế | `PUT` | `http://localhost:3000/api/eco/gifts/gift-101` | `200 OK` |
+| 54 | Đổi điểm Eco lấy quà tặng (Happy Path) | `POST` | `http://localhost:3000/api/eco/exchange` | `200 OK` |
+| 55 | Lịch sử đổi quà toàn hệ thống (Admin) | `GET` | `http://localhost:3000/api/eco/exchanges` | `200 OK` |
+| 56 | Lịch sử đổi quà của người dùng cụ thể | `GET` | `http://localhost:3000/api/eco/exchanges?user_id=usr-101` | `200 OK` |
 
 ### 📁 09. Community Reports (Báo cáo vi phạm) (8 Requests)
-| # | Tên Request | Method | Đường dẫn Endpoint | Status Code mong đợi |
-| :---: | :--- | :---: | :--- | :---: |
-| 57 | Lấy danh sách tin đăng bị báo cáo vi phạm | `GET` | `{{baseUrl}}/reports` | `200 OK` |
-| 58 | Lọc báo cáo vi phạm đang chờ xử lý (Filter status=pending) | `GET` | `{{baseUrl}}/reports?status=pending` | `200 OK` |
-| 59 | Gửi báo cáo tin đăng vi phạm mới (POST /reports) | `POST` | `{{baseUrl}}/reports` | `201 Created` |
-| 60 | Bác bỏ báo cáo sai sự thật (PATCH /reports/:id/dismiss) | `PATCH` | `{{baseUrl}}/reports/{{reportId}}/dismiss` | `200 OK` |
-| 61 | Tạm ẩn tin đăng vi phạm (PATCH /reports/:id/hide-post) | `PATCH` | `{{baseUrl}}/reports/{{reportId}}/hide-post` | `200 OK` |
-| 62 | Alias: Tạm ẩn tin vi phạm (PATCH /reports/:id/hide) | `PATCH` | `{{baseUrl}}/reports/{{reportId}}/hide` | `200 OK` |
-| 63 | Khóa bài đăng vi phạm (PATCH /reports/:id/lock-post) | `PATCH` | `{{baseUrl}}/reports/{{reportId}}/lock-post` | `200 OK` |
-| 64 | Alias: Khóa bài đăng vi phạm (PATCH /reports/:id/lock) | `PATCH` | `{{baseUrl}}/reports/{{reportId}}/lock` | `200 OK` |
+| # | Tên Request | Method | URL Trực Tiếp | Status Code |
+| :-: | :--- | :-: | :--- | :-: |
+| 57 | Lấy danh sách tin đăng bị báo cáo vi phạm | `GET` | `http://localhost:3000/api/reports` | `200 OK` |
+| 58 | Lọc báo cáo vi phạm đang chờ xử lý (status=pending) | `GET` | `http://localhost:3000/api/reports?status=pending` | `200 OK` |
+| 59 | Gửi báo cáo tin đăng vi phạm mới (POST /reports) | `POST` | `http://localhost:3000/api/reports` | `201 Created` |
+| 60 | Bác bỏ báo cáo sai sự thật theo ID thực tế | `PATCH` | `http://localhost:3000/api/reports/rep-101/dismiss` | `200 OK` |
+| 61 | Tạm ẩn tin đăng vi phạm theo ID thực tế | `PATCH` | `http://localhost:3000/api/reports/rep-101/hide-post` | `200 OK` |
+| 62 | Alias: Tạm ẩn tin vi phạm | `PATCH` | `http://localhost:3000/api/reports/rep-101/hide` | `200 OK` |
+| 63 | Khóa bài đăng vi phạm theo ID thực tế | `PATCH` | `http://localhost:3000/api/reports/rep-101/lock-post` | `200 OK` |
+| 64 | Alias: Khóa bài đăng vi phạm | `PATCH` | `http://localhost:3000/api/reports/rep-101/lock` | `200 OK` |
 
 ### 📁 10. Conversations & Chat (Hội thoại & Đàm phán) (3 Requests)
-| # | Tên Request | Method | Đường dẫn Endpoint | Status Code mong đợi |
-| :---: | :--- | :---: | :--- | :---: |
-| 65 | Lấy danh sách cuộc trò chuyện của người dùng | `GET` | `{{baseUrl}}/conversations?user_id={{userId}}` | `200 OK` |
-| 66 | Tạo hoặc lấy hội thoại trao đổi (POST /conversations) | `POST` | `{{baseUrl}}/conversations` | `200 OK` |
-| 67 | Gửi tin nhắn trong hội thoại (POST /conversations/:id/messages) | `POST` | `{{baseUrl}}/conversations/{{conversationId}}/messages` | `200 OK` |
+| # | Tên Request | Method | URL Trực Tiếp | Status Code |
+| :-: | :--- | :-: | :--- | :-: |
+| 65 | Lấy danh sách cuộc trò chuyện của người dùng | `GET` | `http://localhost:3000/api/conversations?user_id=usr-101` | `200 OK` |
+| 66 | Tạo hoặc lấy hội thoại trao đổi | `POST` | `http://localhost:3000/api/conversations` | `200 OK` / `201` |
+| 67 | Gửi tin nhắn trong hội thoại theo ID thực tế | `POST` | `http://localhost:3000/api/conversations/conv-101/messages` | `200 OK` |
 
 ### 📁 11. Favorites (Tin yêu thích) (2 Requests)
-| # | Tên Request | Method | Đường dẫn Endpoint | Status Code mong đợi |
-| :---: | :--- | :---: | :--- | :---: |
-| 68 | Lấy danh sách tin đã lưu yêu thích | `GET` | `{{baseUrl}}/favorites?user_id={{userId}}` | `200 OK` |
-| 69 | Bật/Tắt yêu thích tin đăng (POST /favorites/toggle) | `POST` | `{{baseUrl}}/favorites/toggle` | `200 OK` |
+| # | Tên Request | Method | URL Trực Tiếp | Status Code |
+| :-: | :--- | :-: | :--- | :-: |
+| 68 | Lấy danh sách tin đã lưu yêu thích | `GET` | `http://localhost:3000/api/favorites?user_id=usr-101` | `200 OK` |
+| 69 | Bật/Tắt yêu thích tin đăng (POST /favorites/toggle) | `POST` | `http://localhost:3000/api/favorites/toggle` | `200 OK` |
 
 ---
 
-## 5. HƯỚNG DẪN CHẠY KIỂM THỬ TỰ ĐỘNG (COLLECTION RUNNER)
+## 6. KẾT QUẢ KIỂM THỬ TỰ ĐỘNG BẰNG RUNNER
 
-Bạn có thể chạy toàn bộ 69 bài kiểm thử một cách tự động chỉ bằng một cú nhấp chuột trong Postman:
-
-1. Trong cột **Collections** bên trái, chọn thư mục **`ReMarket RESTful API (Complete ASM Collection)`**.
-2. Nhấp vào nút **Run** ở thanh công cụ phía trên cửa sổ chính (hoặc nhấp chuột phải vào tên Collection $\rightarrow$ chọn **Run collection**).
-3. Tại giao diện **Runner**:
-   - Chọn môi trường: **`ReMarket Local Environment`**.
-   - Giữ nguyên thứ tự các thư mục từ `01` đến `11`.
-   - Đảm bảo server backend đang chạy (`npm start` trên cổng 3000).
-4. Nhấp nút màu cam **Run ReMarket RESTful API**.
-
-### Kết quả kiểm thử tự động (Verification Test Run)
-Toàn bộ 69/69 requests đã được kiểm thử tự động đối chiếu trực tiếp với database kiểm thử độc lập `ReMarket_test`:
+Bộ kịch bản kiểm thử toàn diện `backend/run_postman_test.js` đã được thực thi và xác nhận:
 
 ```text
+=== VERIFYING POSTMAN COLLECTION AGAINST REMARKET_TEST ===
+Database: mongodb://127.0.0.1:27017/ReMarket_test
+Test API Server running on http://127.0.0.1:3098/api
+
+📁 FOLDER: 01. Health & System
+  ✅ [200] GET Kiểm tra tình trạng máy chủ (Health Check)
+📁 FOLDER: 02. Authentication (Auth)
+  ✅ [200] POST Đăng nhập Thành viên mẫu (Demo User)
+  ✅ [200] POST Đăng nhập Quản trị viên (Admin)
+  ...
+📁 FOLDER: 11. Favorites (Tin yêu thích)
+  ✅ [200] GET Lấy danh sách tin đã lưu yêu thích (usr-101)
+  ✅ [200] POST Bật/Tắt yêu thích tin đăng (POST /favorites/toggle)
+
 ================ POSTMAN COLLECTION TEST REPORT ================
 Total Requests Tested: 69
 Passed Requests:       69
@@ -213,5 +285,8 @@ Success Rate:          100%
 =================================================================
 ```
 
-- Không có request nào bị lỗi 500 (Internal Server Error).
-- Tất cả các validation rules, constraints và business flows (nạp/rút tiền ví, đổi quà Eco, khóa/mở khóa tài khoản, xử lý báo cáo vi phạm) đều đạt tiêu chuẩn chất lượng cao nhất phục vụ chấm điểm và nghiệm thu dự án.
+- **Tổng số request:** 69
+- **Số request PASS:** 69 (100%)
+- **Số request FAIL:** 0
+- **Số biến `{{...}}` trong URL:** 0 (100% đường dẫn trực tiếp)
+- **Tình trạng CSDL chính ReMarket:** Hoàn toàn nguyên vẹn, không suy giảm dữ liệu.

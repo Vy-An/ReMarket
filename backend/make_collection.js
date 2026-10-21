@@ -1,7 +1,12 @@
 const fs = require('fs');
 const path = require('path');
 
-// 1. ENVIRONMENT CONFIGURATION
+// =========================================================================
+// CẤU HÌNH BIẾN MÔI TRƯỜNG PHỤ TRỢ (POSTMAN ENVIRONMENT)
+// Lưu ý: Theo yêu cầu chuẩn hóa kiến trúc WEB503, TOÀN BỘ URL REQUEST
+// sử dụng ĐƯỜNG DẪN TRỰC TIẾP (ví dụ: http://localhost:3000/api/categories/cat-1).
+// Environment chỉ lưu giữ thông tin phụ trợ cho người dùng tham chiếu khi cần.
+// =========================================================================
 const environment = {
   id: "e4f58c42-2b66-4e5a-a38f-9a11756598c1",
   name: "ReMarket Local Environment",
@@ -15,15 +20,47 @@ const environment = {
     { key: "giftId", value: "gift-101", type: "default", enabled: true },
     { key: "reportId", value: "rep-101", type: "default", enabled: true },
     { key: "transactionId", value: "tx-103", type: "default", enabled: true },
-    { key: "conversationId", value: "conv-101", type: "default", enabled: true },
-    { key: "token", value: "", type: "default", enabled: true }
+    { key: "conversationId", value: "conv-101", type: "default", enabled: true }
   ],
   _postman_variable_scope: "environment",
   _postman_exported_at: new Date().toISOString(),
   _postman_exported_using: "Postman/11.0.0"
 };
 
-// Helper to create test script block
+// =========================================================================
+// HELPER TẠO URL POSTMAN V2.1 CHUẨN HOÀN TOÀN TRỰC TIẾP, KHÔNG CHỨA BIẾN {{...}}
+// =========================================================================
+function createUrl(pathStr, queryParams = []) {
+  // Loại bỏ slash ở đầu nếu có
+  const cleanPath = pathStr.startsWith('/') ? pathStr.slice(1) : pathStr;
+  const pathParts = ['api', ...cleanPath.split('/').filter(Boolean)];
+  
+  let raw = `http://localhost:3000/api/${cleanPath}`;
+  if (queryParams && queryParams.length > 0) {
+    const qs = queryParams.map(q => `${q.key}=${encodeURIComponent(q.value)}`).join('&');
+    raw += `?${qs}`;
+  }
+
+  const urlObj = {
+    raw: raw,
+    protocol: "http",
+    host: ["localhost"],
+    port: "3000",
+    path: pathParts
+  };
+
+  if (queryParams && queryParams.length > 0) {
+    urlObj.query = queryParams.map(q => ({
+      key: q.key,
+      value: q.value,
+      description: q.description || ""
+    }));
+  }
+
+  return urlObj;
+}
+
+// Helper tạo block test script
 function createTestScript(tests = []) {
   return [
     {
@@ -36,7 +73,7 @@ function createTestScript(tests = []) {
   ];
 }
 
-// Standard test assertions
+// Các đoạn assertion chuẩn
 const testOkJson = [
   "pm.test('Status code is 200 OK', function () {",
   "    pm.response.to.have.status(200);",
@@ -80,16 +117,20 @@ function testNegative(statusCode, messageRegex) {
   ].filter(Boolean);
 }
 
-// 2. COLLECTION DEFINITION
+// =========================================================================
+// ĐỊNH NGHĨA POSTMAN COLLECTION V2.1 VỚI URL TRỰC TIẾP
+// =========================================================================
 const collection = {
   info: {
     _postman_id: "8c12e34d-7a91-4e2a-9f5b-5b7d6e4a2c11",
     name: "ReMarket REST API Full Collection",
-    description: "Bộ sưu tập kiểm thử RESTful API toàn diện cho sàn ReMarket (Node.js/Express + MongoDB Community Server). Bao gồm đầy đủ các phân hệ nghiệp vụ, phương thức HTTP (GET, POST, PUT, PATCH, DELETE) cùng các ca kiểm thử tích cực (Happy Paths) và kiểm thử ngoại lệ (Negative/Validation Tests).",
+    description: "Bộ sưu tập kiểm thử RESTful API toàn diện cho sàn ReMarket (Node.js/Express + MongoDB Community Server). Toàn bộ 69 requests sử dụng đường dẫn trực tiếp, đầy đủ, không sử dụng biến {{...}} trong URL, chuẩn hóa theo kiến trúc bài học Node.js WEB503.",
     schema: "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   item: [
+    // -------------------------------------------------------------
     // 01. Health & System
+    // -------------------------------------------------------------
     {
       name: "01. Health & System",
       description: "Kiểm tra tình trạng máy chủ API và kết nối CSDL MongoDB.",
@@ -99,11 +140,7 @@ const collection = {
           request: {
             method: "GET",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/health",
-              host: ["{{baseUrl}}"],
-              path: ["health"]
-            },
+            url: createUrl("/health"),
             description: "Trả về trạng thái hoạt động của máy chủ Express và trạng thái kết nối Mongoose tới MongoDB."
           },
           event: createTestScript([
@@ -121,7 +158,9 @@ const collection = {
       ]
     },
 
+    // -------------------------------------------------------------
     // 02. Authentication (Auth)
+    // -------------------------------------------------------------
     {
       name: "02. Authentication (Auth)",
       description: "Xác thực người dùng: Đăng ký, Đăng nhập (User/Admin), Đăng xuất và Kiểm tra Session qua Cookie.",
@@ -138,11 +177,7 @@ const collection = {
                 password: "user123"
               }, null, 2)
             },
-            url: {
-              raw: "{{baseUrl}}/auth/login",
-              host: ["{{baseUrl}}"],
-              path: ["auth", "login"]
-            },
+            url: createUrl("/auth/login"),
             description: "Đăng nhập với vai trò Người dùng thông thường (User). Hệ thống cấp cookie xác thực 'remarket_user' và 'remarket_role'."
           },
           event: createTestScript([
@@ -151,7 +186,6 @@ const collection = {
             "    var res = pm.response.json();",
             "    pm.expect(res.data.email).to.eql('user@remarket.vn');",
             "    pm.expect(res.data.role).to.eql('user');",
-            "    if (res.data.id) pm.environment.set('userId', res.data.id);",
             "});"
           ])
         },
@@ -167,11 +201,7 @@ const collection = {
                 password: "admin123"
               }, null, 2)
             },
-            url: {
-              raw: "{{baseUrl}}/auth/login",
-              host: ["{{baseUrl}}"],
-              path: ["auth", "login"]
-            },
+            url: createUrl("/auth/login"),
             description: "Đăng nhập với vai trò Quản trị viên (Admin). Nhận quyền truy cập các chức năng kiểm duyệt, duyệt rút tiền và quản lý người dùng."
           },
           event: createTestScript([
@@ -180,7 +210,6 @@ const collection = {
             "    var res = pm.response.json();",
             "    pm.expect(res.data.email).to.eql('admin@remarket.vn');",
             "    pm.expect(res.data.role).to.eql('admin');",
-            "    if (res.data.id) pm.environment.set('adminId', res.data.id);",
             "});"
           ])
         },
@@ -196,11 +225,7 @@ const collection = {
                 password: "sai_mat_khau_123"
               }, null, 2)
             },
-            url: {
-              raw: "{{baseUrl}}/auth/login",
-              host: ["{{baseUrl}}"],
-              path: ["auth", "login"]
-            },
+            url: createUrl("/auth/login"),
             description: "Kiểm thử nhập sai mật khẩu đăng nhập. Hệ thống phải trả về mã lỗi 401 Unauthorized và thông báo lỗi rõ ràng."
           },
           event: createTestScript(testNegative(401, "mật khẩu không chính xác"))
@@ -216,11 +241,7 @@ const collection = {
                 email: "user@remarket.vn"
               }, null, 2)
             },
-            url: {
-              raw: "{{baseUrl}}/auth/login",
-              host: ["{{baseUrl}}"],
-              path: ["auth", "login"]
-            },
+            url: createUrl("/auth/login"),
             description: "Kiểm thử gửi payload thiếu trường mật khẩu. Hệ thống phải trả về mã lỗi 400 Bad Request."
           },
           event: createTestScript(testNegative(400, "Vui lòng nhập"))
@@ -240,16 +261,12 @@ const collection = {
                 address: "Quận 7, TP. Hồ Chí Minh"
               }, null, 2)
             },
-            url: {
-              raw: "{{baseUrl}}/auth/register",
-              host: ["{{baseUrl}}"],
-              path: ["auth", "register"]
-            },
-            description: "Đăng ký thành viên mới (sử dụng biến động dynamic {{$timestamp}} để luôn duy nhất), tự động khởi tạo số dư ví và cộng thưởng 50 điểm Eco tân thủ."
+            url: createUrl("/auth/register"),
+            description: "Đăng ký thành viên mới (sử dụng biến ngẫu nhiên {{$timestamp}} trong body để luôn duy nhất), tự động khởi tạo số dư ví và cộng thưởng 50 điểm Eco tân thủ."
           },
           event: createTestScript([
             ...testCreatedJson,
-            "pm.test('New user receives initial 50 eco points', function () {",
+            "pm.test('Eco points bonus awarded', function () {",
             "    var res = pm.response.json();",
             "    pm.expect(res.data.eco_points).to.eql(50);",
             "});"
@@ -263,17 +280,13 @@ const collection = {
             body: {
               mode: "raw",
               raw: JSON.stringify({
-                full_name: "Trùng Lặp Email",
+                full_name: "Nguyễn Văn Trùng",
                 email: "user@remarket.vn",
                 password: "password123"
               }, null, 2)
             },
-            url: {
-              raw: "{{baseUrl}}/auth/register",
-              host: ["{{baseUrl}}"],
-              path: ["auth", "register"]
-            },
-            description: "Kiểm tra tính toàn vẹn (Unique Constraint): Đăng ký bằng email đã có trong hệ thống phải trả về mã lỗi 400."
+            url: createUrl("/auth/register"),
+            description: "Kiểm thử đăng ký với email đã tồn tại trong MongoDB. Hệ thống phải trả về mã lỗi 400 Bad Request."
           },
           event: createTestScript(testNegative(400, "Email này đã được đăng ký"))
         },
@@ -282,20 +295,13 @@ const collection = {
           request: {
             method: "GET",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/auth/me",
-              host: ["{{baseUrl}}"],
-              path: ["auth", "me"]
-            },
-            description: "Đọc cookie phiên làm việc để lấy thông tin thành viên hiện tại mà không cần truyền mã định danh."
+            url: createUrl("/auth/me"),
+            description: "Đọc Cookie phiên 'remarket_user' để lấy thông tin tài khoản đang đăng nhập."
           },
           event: createTestScript([
-            "pm.test('Status code is 200 OK', function () {",
-            "    pm.response.to.have.status(200);",
-            "});",
-            "pm.test('Response contains authentication state', function () {",
+            ...testOkJson,
+            "pm.test('Authenticated user session verified', function () {",
             "    var res = pm.response.json();",
-            "    pm.expect(res.success).to.eql(true);",
             "    pm.expect(res).to.have.property('authenticated');",
             "});"
           ])
@@ -305,11 +311,7 @@ const collection = {
           request: {
             method: "POST",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/auth/logout",
-              host: ["{{baseUrl}}"],
-              path: ["auth", "logout"]
-            },
+            url: createUrl("/auth/logout"),
             description: "Xóa sạch các cookie phiên làm việc (remarket_user, remarket_role) trên máy khách."
           },
           event: createTestScript([
@@ -323,7 +325,9 @@ const collection = {
       ]
     },
 
+    // -------------------------------------------------------------
     // 03. Categories (Ngành hàng)
+    // -------------------------------------------------------------
     {
       name: "03. Categories (Ngành hàng)",
       description: "Quản lý danh mục sản phẩm đồ cũ, biểu tượng FontAwesome và định mức tiết giảm CO₂.",
@@ -333,11 +337,7 @@ const collection = {
           request: {
             method: "GET",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/categories",
-              host: ["{{baseUrl}}"],
-              path: ["categories"]
-            },
+            url: createUrl("/categories"),
             description: "Truy vấn danh sách toàn bộ ngành hàng trong hệ thống ReMarket."
           },
           event: createTestScript([
@@ -346,7 +346,6 @@ const collection = {
             "    var res = pm.response.json();",
             "    pm.expect(res.data).to.be.an('array');",
             "    pm.expect(res.data.length).to.be.above(0);",
-            "    if (res.data[0].id) pm.environment.set('categoryId', res.data[0].id);",
             "});"
           ])
         },
@@ -355,12 +354,7 @@ const collection = {
           request: {
             method: "GET",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/categories?status=active",
-              host: ["{{baseUrl}}"],
-              path: ["categories"],
-              query: [{ key: "status", value: "active" }]
-            },
+            url: createUrl("/categories", [{ key: "status", value: "active" }]),
             description: "Lọc các danh mục công khai phục vụ người dùng đăng tin và xem trang chủ."
           },
           event: createTestScript([
@@ -387,17 +381,13 @@ const collection = {
                 co2_quota: 18
               }, null, 2)
             },
-            url: {
-              raw: "{{baseUrl}}/categories",
-              host: ["{{baseUrl}}"],
-              path: ["categories"]
-            },
+            url: createUrl("/categories"),
             description: "Tạo ngành hàng mới với định mức giảm phát thải CO2 tiêu chuẩn."
           },
           event: createTestScript(testCreatedJson)
         },
         {
-          name: "Cập nhật danh mục (PUT /categories/:id)",
+          name: "Cập nhật danh mục theo ID thực tế (PUT /categories/cat-1)",
           request: {
             method: "PUT",
             header: [{ key: "Content-Type", value: "application/json" }],
@@ -409,26 +399,18 @@ const collection = {
                 co2_quota: 20
               }, null, 2)
             },
-            url: {
-              raw: "{{baseUrl}}/categories/{{categoryId}}",
-              host: ["{{baseUrl}}"],
-              path: ["categories", "{{categoryId}}"]
-            },
-            description: "Cập nhật tên, icon và quota CO2 của danh mục ngành hàng."
+            url: createUrl("/categories/cat-1"),
+            description: "Cập nhật tên, icon và quota CO2 của danh mục ngành hàng 'Đồ điện tử' (ID thực tế: cat-1)."
           },
           event: createTestScript(testOkJson)
         },
         {
-          name: "Bật/Tắt ẩn hiện danh mục (PATCH /categories/:id/toggle)",
+          name: "Bật/Tắt ẩn hiện danh mục theo ID (PATCH /categories/cat-1/toggle)",
           request: {
             method: "PATCH",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/categories/{{categoryId}}/toggle",
-              host: ["{{baseUrl}}"],
-              path: ["categories", "{{categoryId}}", "toggle"]
-            },
-            description: "Chuyển đổi trạng thái hiển thị của danh mục (active <-> hidden)."
+            url: createUrl("/categories/cat-1/toggle"),
+            description: "Chuyển đổi trạng thái hiển thị của danh mục cat-1 (active <-> hidden)."
           },
           event: createTestScript([
             ...testOkJson,
@@ -439,23 +421,21 @@ const collection = {
           ])
         },
         {
-          name: "Alias: Bật/Tắt trạng thái (PATCH /categories/:id/status)",
+          name: "Alias: Bật/Tắt trạng thái (PATCH /categories/cat-1/status)",
           request: {
             method: "PATCH",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/categories/{{categoryId}}/status",
-              host: ["{{baseUrl}}"],
-              path: ["categories", "{{categoryId}}", "status"]
-            },
-            description: "Endpoint tương thích hỗ trợ giao diện quản trị Admin."
+            url: createUrl("/categories/cat-1/status"),
+            description: "Endpoint tương thích hỗ trợ giao diện quản trị Admin cho danh mục cat-1."
           },
           event: createTestScript(testOkJson)
         }
       ]
     },
 
+    // -------------------------------------------------------------
     // 04. Posts & Products (Tin đăng đồ cũ)
+    // -------------------------------------------------------------
     {
       name: "04. Posts & Products (Tin đăng đồ cũ)",
       description: "Quản lý toàn bộ vòng đời tin đăng: Tìm kiếm, Bộ lọc nâng cao, Xem chi tiết, Đăng tin, Duyệt tin và Gỡ tin.",
@@ -465,11 +445,7 @@ const collection = {
           request: {
             method: "GET",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/posts",
-              host: ["{{baseUrl}}"],
-              path: ["posts"]
-            },
+            url: createUrl("/posts"),
             description: "Lấy danh sách các tin đăng trên sàn giao dịch, sắp xếp ưu tiên bài VIP và thời gian mới nhất."
           },
           event: createTestScript([
@@ -477,7 +453,6 @@ const collection = {
             "pm.test('Posts list returned successfully', function () {",
             "    var res = pm.response.json();",
             "    pm.expect(res.data).to.be.an('array');",
-            "    if (res.data.length > 0) pm.environment.set('postId', res.data[0].id);",
             "});"
           ])
         },
@@ -486,31 +461,21 @@ const collection = {
           request: {
             method: "GET",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/posts?category=do-dien-tu&status=active",
-              host: ["{{baseUrl}}"],
-              path: ["posts"],
-              query: [
-                { key: "category", value: "do-dien-tu" },
-                { key: "status", value: "active" }
-              ]
-            },
+            url: createUrl("/posts", [
+              { key: "category", value: "do-dien-tu" },
+              { key: "status", value: "active" }
+            ]),
             description: "Bộ lọc kết hợp: Lọc các tin thuộc ngành Đồ điện tử và đang ở trạng thái hiển thị công khai (active)."
           },
           event: createTestScript(testOkJson)
         },
         {
-          name: "Lọc tin đăng theo người bán (My Posts)",
+          name: "Lọc tin đăng theo người bán (My Posts của usr-101)",
           request: {
             method: "GET",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/posts?seller_id={{userId}}",
-              host: ["{{baseUrl}}"],
-              path: ["posts"],
-              query: [{ key: "seller_id", value: "{{userId}}" }]
-            },
-            description: "Phục vụ trang Quản lý tin đăng cá nhân (my-posts.html) của người bán."
+            url: createUrl("/posts", [{ key: "seller_id", value: "usr-101" }]),
+            description: "Phục vụ trang Quản lý tin đăng cá nhân (my-posts.html) của người bán Nguyễn Văn A (ID: usr-101)."
           },
           event: createTestScript(testOkJson)
         },
@@ -519,33 +484,24 @@ const collection = {
           request: {
             method: "GET",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/posts?search=iPhone",
-              host: ["{{baseUrl}}"],
-              path: ["posts"],
-              query: [{ key: "search", value: "iPhone" }]
-            },
+            url: createUrl("/posts", [{ key: "search", value: "iPhone" }]),
             description: "Tìm kiếm đa trường (Tiêu đề, Mô tả, Tên người bán) bằng biểu thức Regex."
           },
           event: createTestScript(testOkJson)
         },
         {
-          name: "Lấy chi tiết tin đăng theo ID (GET Details)",
+          name: "Lấy chi tiết tin đăng theo ID thực tế (GET /posts/post-101)",
           request: {
             method: "GET",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/posts/{{postId}}",
-              host: ["{{baseUrl}}"],
-              path: ["posts", "{{postId}}"]
-            },
-            description: "Lấy toàn bộ thông tin chi tiết của bài đăng và tự động tăng số lượt xem (views)."
+            url: createUrl("/posts/post-101"),
+            description: "Lấy toàn bộ thông tin chi tiết của bài đăng iPhone 12 Pro Max (ID thực tế: post-101) và tự động tăng lượt xem."
           },
           event: createTestScript([
             ...testOkJson,
-            "pm.test('Post details match requested postId', function () {",
+            "pm.test('Post details match requested postId post-101', function () {",
             "    var res = pm.response.json();",
-            "    pm.expect(res.data.id).to.eql(pm.environment.get('postId'));",
+            "    pm.expect(res.data.id).to.eql('post-101');",
             "});"
           ])
         },
@@ -554,11 +510,7 @@ const collection = {
           request: {
             method: "GET",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/posts/post-khong-ton-tai-99999",
-              host: ["{{baseUrl}}"],
-              path: ["posts", "post-khong-ton-tai-99999"]
-            },
+            url: createUrl("/posts/post-khong-ton-tai-99999"),
             description: "Truy vấn ID bài đăng không tồn tại trong CSDL. Hệ thống phải trả về mã lỗi 404 Not Found."
           },
           event: createTestScript(testNegative(404, "Không tìm thấy tin"))
@@ -568,26 +520,18 @@ const collection = {
           request: {
             method: "GET",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/products",
-              host: ["{{baseUrl}}"],
-              path: ["products"]
-            },
+            url: createUrl("/products"),
             description: "Đường dẫn tương thích ngược với quy ước RESTful /products."
           },
           event: createTestScript(testOkJson)
         },
         {
-          name: "Alias: Lấy chi tiết sản phẩm (GET /products/:id)",
+          name: "Alias: Lấy chi tiết sản phẩm theo ID (GET /products/post-101)",
           request: {
             method: "GET",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/products/{{postId}}",
-              host: ["{{baseUrl}}"],
-              path: ["products", "{{postId}}"]
-            },
-            description: "Đường dẫn tương thích ngược lấy chi tiết sản phẩm."
+            url: createUrl("/products/post-101"),
+            description: "Đường dẫn tương thích ngược lấy chi tiết sản phẩm post-101."
           },
           event: createTestScript(testOkJson)
         },
@@ -608,16 +552,12 @@ const collection = {
                 condition: "99% Như mới",
                 location: "Hà Nội",
                 description: "Tai nghe màu bạc, mua tại Sony Center còn bảo hành 6 tháng. Pin trâu, chống ồn đỉnh cao.",
-                seller_id: "{{userId}}",
+                seller_id: "usr-101",
                 seller_name: "Nguyễn Văn A",
                 is_vip: true
               }, null, 2)
             },
-            url: {
-              raw: "{{baseUrl}}/posts",
-              host: ["{{baseUrl}}"],
-              path: ["posts"]
-            },
+            url: createUrl("/posts"),
             description: "Tạo bài đăng mới trên sàn, tự động tính toán quota CO2 tiết kiệm và cộng 10 điểm thưởng Eco cho người bán."
           },
           event: createTestScript([
@@ -641,17 +581,13 @@ const collection = {
                 category: "do-dien-tu"
               }, null, 2)
             },
-            url: {
-              raw: "{{baseUrl}}/posts",
-              host: ["{{baseUrl}}"],
-              path: ["posts"]
-            },
+            url: createUrl("/posts"),
             description: "Kiểm thử validation khi đăng bài thiếu tiêu đề bắt buộc. Hệ thống phải trả về lỗi 400 Bad Request."
           },
           event: createTestScript(testNegative(400, "Tiêu đề tin đăng không được để trống"))
         },
         {
-          name: "Cập nhật thông tin tin đăng (PUT /posts/:id)",
+          name: "Cập nhật thông tin tin đăng theo ID thực tế (PUT /posts/post-101)",
           request: {
             method: "PUT",
             header: [{ key: "Content-Type", value: "application/json" }],
@@ -662,17 +598,13 @@ const collection = {
                 description: "Giảm giá mạnh cuối tuần cho anh em sinh viên nhanh tay!"
               }, null, 2)
             },
-            url: {
-              raw: "{{baseUrl}}/posts/{{postId}}",
-              host: ["{{baseUrl}}"],
-              path: ["posts", "{{postId}}"]
-            },
-            description: "Người bán cập nhật lại mức giá bán hoặc mô tả sản phẩm."
+            url: createUrl("/posts/post-101"),
+            description: "Người bán cập nhật lại mức giá bán hoặc mô tả sản phẩm cho tin post-101."
           },
           event: createTestScript(testOkJson)
         },
         {
-          name: "Kiểm duyệt / Đổi trạng thái tin (PATCH /posts/:id/status)",
+          name: "Kiểm duyệt / Đổi trạng thái tin (PATCH /posts/post-107/status)",
           request: {
             method: "PATCH",
             header: [{ key: "Content-Type", value: "application/json" }],
@@ -683,12 +615,8 @@ const collection = {
                 reject_reason: ""
               }, null, 2)
             },
-            url: {
-              raw: "{{baseUrl}}/posts/{{postId}}/status",
-              host: ["{{baseUrl}}"],
-              path: ["posts", "{{postId}}", "status"]
-            },
-            description: "Quản trị viên duyệt tin (active), từ chối tin (rejected) kèm lý do hoặc tạm ẩn tin."
+            url: createUrl("/posts/post-107/status"),
+            description: "Quản trị viên duyệt tin đăng tai nghe Sony (ID thực tế: post-107 từ pending sang active)."
           },
           event: createTestScript([
             ...testOkJson,
@@ -699,23 +627,21 @@ const collection = {
           ])
         },
         {
-          name: "Gỡ / Tạm ẩn tin đăng (DELETE /posts/:id)",
+          name: "Gỡ / Tạm ẩn tin đăng theo ID thực tế (DELETE /posts/post-108)",
           request: {
             method: "DELETE",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/posts/{{postId}}",
-              host: ["{{baseUrl}}"],
-              path: ["posts", "{{postId}}"]
-            },
-            description: "Chuyển trạng thái tin đăng sang hidden (tạm ẩn khỏi sàn) an toàn."
+            url: createUrl("/posts/post-108"),
+            description: "Chuyển trạng thái tin đăng vợt cầu lông Yonex (ID: post-108) sang hidden (tạm ẩn khỏi sàn) an toàn."
           },
           event: createTestScript(testOkJson)
         }
       ]
     },
 
+    // -------------------------------------------------------------
     // 05. Users & Security (Người dùng & Bảo mật)
+    // -------------------------------------------------------------
     {
       name: "05. Users & Security (Người dùng & Bảo mật)",
       description: "Quản lý thành viên, xem thông tin tài khoản, cập nhật hồ sơ, đổi mật khẩu và khóa tài khoản vi phạm.",
@@ -725,11 +651,7 @@ const collection = {
           request: {
             method: "GET",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/users",
-              host: ["{{baseUrl}}"],
-              path: ["users"]
-            },
+            url: createUrl("/users"),
             description: "Truy vấn danh sách thành viên ReMarket phục vụ quản lý Admin."
           },
           event: createTestScript([
@@ -746,12 +668,7 @@ const collection = {
           request: {
             method: "GET",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/users?role=user",
-              host: ["{{baseUrl}}"],
-              path: ["users"],
-              query: [{ key: "role", value: "user" }]
-            },
+            url: createUrl("/users", [{ key: "role", value: "user" }]),
             description: "Lọc riêng nhóm tài khoản thành viên (role=user) hoặc quản trị (role=admin)."
           },
           event: createTestScript(testOkJson)
@@ -761,38 +678,29 @@ const collection = {
           request: {
             method: "GET",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/users?search=Nguyen",
-              host: ["{{baseUrl}}"],
-              path: ["users"],
-              query: [{ key: "search", value: "Nguyen" }]
-            },
+            url: createUrl("/users", [{ key: "search", value: "Nguyen" }]),
             description: "Tìm kiếm theo từ khóa họ tên, email hoặc số điện thoại."
           },
           event: createTestScript(testOkJson)
         },
         {
-          name: "Lấy thông tin người dùng theo ID",
+          name: "Lấy thông tin người dùng theo ID thực tế (GET /users/usr-101)",
           request: {
             method: "GET",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/users/{{userId}}",
-              host: ["{{baseUrl}}"],
-              path: ["users", "{{userId}}"]
-            },
-            description: "Lấy thông tin cá nhân, số dư ví, điểm Eco và huy hiệu thành viên."
+            url: createUrl("/users/usr-101"),
+            description: "Lấy thông tin cá nhân, số dư ví, điểm Eco và huy hiệu thành viên của Nguyễn Văn A (ID: usr-101)."
           },
           event: createTestScript([
             ...testOkJson,
-            "pm.test('User details match requested ID', function () {",
+            "pm.test('User details match requested ID usr-101', function () {",
             "    var res = pm.response.json();",
-            "    pm.expect(res.data.id).to.eql(pm.environment.get('userId'));",
+            "    pm.expect(res.data.id).to.eql('usr-101');",
             "});"
           ])
         },
         {
-          name: "Cập nhật hồ sơ cá nhân (PUT /users/:id)",
+          name: "Cập nhật hồ sơ cá nhân (PUT /users/usr-101)",
           request: {
             method: "PUT",
             header: [{ key: "Content-Type", value: "application/json" }],
@@ -804,17 +712,13 @@ const collection = {
                 address: "Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh"
               }, null, 2)
             },
-            url: {
-              raw: "{{baseUrl}}/users/{{userId}}",
-              host: ["{{baseUrl}}"],
-              path: ["users", "{{userId}}"]
-            },
-            description: "Cập nhật họ tên, số điện thoại và địa chỉ giao dịch mặc định."
+            url: createUrl("/users/usr-101"),
+            description: "Cập nhật họ tên, số điện thoại và địa chỉ giao dịch mặc định của người dùng usr-101."
           },
           event: createTestScript(testOkJson)
         },
         {
-          name: "Đổi mật khẩu tài khoản (PUT /users/:id/password)",
+          name: "Đổi mật khẩu tài khoản (PUT /users/usr-101/password)",
           request: {
             method: "PUT",
             header: [{ key: "Content-Type", value: "application/json" }],
@@ -825,12 +729,8 @@ const collection = {
                 new_password: "user123"
               }, null, 2)
             },
-            url: {
-              raw: "{{baseUrl}}/users/{{userId}}/password",
-              host: ["{{baseUrl}}"],
-              path: ["users", "{{userId}}", "password"]
-            },
-            description: "Xác thực mật khẩu hiện tại trong CSDL và cập nhật mật khẩu mới (tối thiểu 6 ký tự)."
+            url: createUrl("/users/usr-101/password"),
+            description: "Xác thực mật khẩu hiện tại trong CSDL và cập nhật mật khẩu mới (tối thiểu 6 ký tự) cho usr-101."
           },
           event: createTestScript(testOkJson)
         },
@@ -846,26 +746,18 @@ const collection = {
                 new_password: "matkhaumoi123"
               }, null, 2)
             },
-            url: {
-              raw: "{{baseUrl}}/users/{{userId}}/password",
-              host: ["{{baseUrl}}"],
-              path: ["users", "{{userId}}", "password"]
-            },
+            url: createUrl("/users/usr-101/password"),
             description: "Kiểm thử nhập sai mật khẩu cũ. Hệ thống phải từ chối đổi mật khẩu và trả về mã lỗi 400."
           },
           event: createTestScript(testNegative(400, "Mật khẩu hiện tại không chính xác"))
         },
         {
-          name: "Khóa / Mở khóa tài khoản thành viên (Admin Action)",
+          name: "Khóa / Mở khóa tài khoản thành viên (Admin Action trên usr-102)",
           request: {
             method: "PATCH",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/users/{{partnerId}}/toggle-lock",
-              host: ["{{baseUrl}}"],
-              path: ["users", "{{partnerId}}", "toggle-lock"]
-            },
-            description: "Chuyển đổi trạng thái khóa tài khoản vi phạm (is_locked: true <-> false). Có cơ chế bảo vệ không cho khóa tài khoản Root Admin."
+            url: createUrl("/users/usr-102/toggle-lock"),
+            description: "Chuyển đổi trạng thái khóa tài khoản vi phạm của usr-102 (is_locked: true <-> false). Có cơ chế bảo vệ không cho khóa tài khoản Root Admin."
           },
           event: createTestScript([
             ...testOkJson,
@@ -876,39 +768,32 @@ const collection = {
           ])
         },
         {
-          name: "Alias: Khóa tài khoản (PATCH /users/:id/lock)",
+          name: "Alias: Khóa tài khoản (PATCH /users/usr-102/lock)",
           request: {
             method: "PATCH",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/users/{{partnerId}}/lock",
-              host: ["{{baseUrl}}"],
-              path: ["users", "{{partnerId}}", "lock"]
-            },
-            description: "Đường dẫn tương thích ngược hỗ trợ chức năng khóa người dùng."
+            url: createUrl("/users/usr-102/lock"),
+            description: "Đường dẫn tương thích ngược hỗ trợ chức năng khóa người dùng usr-102."
           },
           event: createTestScript(testOkJson)
         }
       ]
     },
 
+    // -------------------------------------------------------------
     // 06. Wallet & Payments (Ví ReMarket Pay)
+    // -------------------------------------------------------------
     {
       name: "06. Wallet & Payments (Ví ReMarket Pay)",
       description: "Quản lý dòng tiền số dư ví, nạp tiền đẩy tin VIP, và yêu cầu rút tiền về ngân hàng.",
       item: [
         {
-          name: "Tra cứu số dư ví người dùng",
+          name: "Tra cứu số dư ví người dùng (usr-101)",
           request: {
             method: "GET",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/wallet/balance?user_id={{userId}}",
-              host: ["{{baseUrl}}"],
-              path: ["wallet", "balance"],
-              query: [{ key: "user_id", value: "{{userId}}" }]
-            },
-            description: "Truy vấn số dư khả dụng thực tế trong ví của thành viên từ MongoDB."
+            url: createUrl("/wallet/balance", [{ key: "user_id", value: "usr-101" }]),
+            description: "Truy vấn số dư khả dụng thực tế trong ví của thành viên Nguyễn Văn A (ID: usr-101) từ MongoDB."
           },
           event: createTestScript([
             ...testOkJson,
@@ -926,16 +811,12 @@ const collection = {
             body: {
               mode: "raw",
               raw: JSON.stringify({
-                user_id: "{{userId}}",
+                user_id: "usr-101",
                 amount: 100000,
                 method: "Chuyển khoản VietQR 24/7"
               }, null, 2)
             },
-            url: {
-              raw: "{{baseUrl}}/wallet/deposit",
-              host: ["{{baseUrl}}"],
-              path: ["wallet", "deposit"]
-            },
+            url: createUrl("/wallet/deposit"),
             description: "Nạp tiền vào ví (tối thiểu 10.000đ). Số dư được cộng ngay và sinh bản ghi giao dịch mới."
           },
           event: createTestScript([
@@ -955,16 +836,12 @@ const collection = {
             body: {
               mode: "raw",
               raw: JSON.stringify({
-                user_id: "{{userId}}",
+                user_id: "usr-101",
                 amount: 5000,
                 method: "VietQR"
               }, null, 2)
             },
-            url: {
-              raw: "{{baseUrl}}/wallet/deposit",
-              host: ["{{baseUrl}}"],
-              path: ["wallet", "deposit"]
-            },
+            url: createUrl("/wallet/deposit"),
             description: "Kiểm thử nhập số tiền nạp nhỏ hơn hạn mức tối thiểu 10.000đ. Hệ thống phải báo lỗi 400."
           },
           event: createTestScript(testNegative(400, "tối thiểu là 10.000đ"))
@@ -977,16 +854,12 @@ const collection = {
             body: {
               mode: "raw",
               raw: JSON.stringify({
-                user_id: "{{userId}}",
+                user_id: "usr-101",
                 amount: 50000,
                 bank_info: "MBBank - 0912345678 - NGUYEN VAN A"
               }, null, 2)
             },
-            url: {
-              raw: "{{baseUrl}}/wallet/withdraw",
-              host: ["{{baseUrl}}"],
-              path: ["wallet", "withdraw"]
-            },
+            url: createUrl("/wallet/withdraw"),
             description: "Tạo lệnh rút tiền về tài khoản ngân hàng (tối thiểu 50.000đ). Số dư tạm trừ và chờ kế toán Admin duyệt."
           },
           event: createTestScript([
@@ -994,7 +867,6 @@ const collection = {
             "pm.test('Withdrawal order created in pending state', function () {",
             "    var res = pm.response.json();",
             "    pm.expect(res.transaction.status).to.eql('pending');",
-            "    if (res.transaction.id) pm.environment.set('transactionId', res.transaction.id);",
             "});"
           ])
         },
@@ -1006,16 +878,12 @@ const collection = {
             body: {
               mode: "raw",
               raw: JSON.stringify({
-                user_id: "{{userId}}",
+                user_id: "usr-101",
                 amount: 20000,
                 bank_info: "MBBank - 0912345678"
               }, null, 2)
             },
-            url: {
-              raw: "{{baseUrl}}/wallet/withdraw",
-              host: ["{{baseUrl}}"],
-              path: ["wallet", "withdraw"]
-            },
+            url: createUrl("/wallet/withdraw"),
             description: "Kiểm thử tạo lệnh rút số tiền dưới 50.000đ. Phải trả về mã lỗi 400 Bad Request."
           },
           event: createTestScript(testNegative(400, "tối thiểu là 50.000đ"))
@@ -1028,16 +896,12 @@ const collection = {
             body: {
               mode: "raw",
               raw: JSON.stringify({
-                user_id: "{{userId}}",
+                user_id: "usr-101",
                 amount: 999999999,
                 bank_info: "MBBank - 0912345678"
               }, null, 2)
             },
-            url: {
-              raw: "{{baseUrl}}/wallet/withdraw",
-              host: ["{{baseUrl}}"],
-              path: ["wallet", "withdraw"]
-            },
+            url: createUrl("/wallet/withdraw"),
             description: "Kiểm thử tạo lệnh rút số tiền vượt quá số dư khả dụng hiện có trong ví. Phải trả về mã lỗi 400."
           },
           event: createTestScript(testNegative(400, "không đủ"))
@@ -1045,23 +909,20 @@ const collection = {
       ]
     },
 
+    // -------------------------------------------------------------
     // 07. Transactions (Giao dịch tài chính)
+    // -------------------------------------------------------------
     {
       name: "07. Transactions (Giao dịch tài chính)",
       description: "Tra cứu lịch sử biến động số dư, đối soát giao dịch và phê duyệt/từ chối giải ngân lệnh rút tiền.",
       item: [
         {
-          name: "Lịch sử giao dịch ví của người dùng",
+          name: "Lịch sử giao dịch ví của người dùng (usr-101)",
           request: {
             method: "GET",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/wallet/transactions?user_id={{userId}}",
-              host: ["{{baseUrl}}"],
-              path: ["wallet", "transactions"],
-              query: [{ key: "user_id", value: "{{userId}}" }]
-            },
-            description: "Truy vấn toàn bộ các khoản nạp, rút và thanh toán phí bài đăng của một người dùng cụ thể."
+            url: createUrl("/wallet/transactions", [{ key: "user_id", value: "usr-101" }]),
+            description: "Truy vấn toàn bộ các khoản nạp, rút và thanh toán phí bài đăng của người dùng usr-101."
           },
           event: createTestScript([
             ...testOkJson,
@@ -1076,11 +937,7 @@ const collection = {
           request: {
             method: "GET",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/transactions",
-              host: ["{{baseUrl}}"],
-              path: ["transactions"]
-            },
+            url: createUrl("/transactions"),
             description: "Truy vấn lịch sử giao dịch toàn sàn phục vụ tab Quản lý tài chính & Duyệt rút tiền Admin."
           },
           event: createTestScript([
@@ -1088,7 +945,6 @@ const collection = {
             "pm.test('All transactions returned', function () {",
             "    var res = pm.response.json();",
             "    pm.expect(res.data).to.be.an('array');",
-            "    if (res.data.length > 0) pm.environment.set('transactionId', res.data[0].id);",
             "});"
           ])
         },
@@ -1097,30 +953,21 @@ const collection = {
           request: {
             method: "GET",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/transactions?type=withdraw&status=pending",
-              host: ["{{baseUrl}}"],
-              path: ["transactions"],
-              query: [
-                { key: "type", value: "withdraw" },
-                { key: "status", value: "pending" }
-              ]
-            },
+            url: createUrl("/transactions", [
+              { key: "type", value: "withdraw" },
+              { key: "status", value: "pending" }
+            ]),
             description: "Lọc danh sách các yêu cầu rút tiền đang chờ kế toán ReMarket kiểm tra và giải ngân."
           },
           event: createTestScript(testOkJson)
         },
         {
-          name: "Phê duyệt lệnh rút tiền (PATCH /transactions/:id/approve)",
+          name: "Phê duyệt lệnh rút tiền theo ID thực tế (PATCH /transactions/tx-103/approve)",
           request: {
             method: "PATCH",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/transactions/{{transactionId}}/approve",
-              host: ["{{baseUrl}}"],
-              path: ["transactions", "{{transactionId}}", "approve"]
-            },
-            description: "Kế toán phê duyệt giải ngân lệnh rút, chuyển trạng thái giao dịch sang 'completed'."
+            url: createUrl("/transactions/tx-103/approve"),
+            description: "Kế toán phê duyệt giải ngân lệnh rút tiền chờ duyệt (ID thực tế: tx-103), chuyển trạng thái sang 'completed'."
           },
           event: createTestScript([
             ...testOkJson,
@@ -1131,16 +978,12 @@ const collection = {
           ])
         },
         {
-          name: "Từ chối lệnh rút tiền (PATCH /transactions/:id/reject)",
+          name: "Từ chối lệnh rút tiền theo ID thực tế (PATCH /transactions/tx-103/reject)",
           request: {
             method: "PATCH",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/transactions/{{transactionId}}/reject",
-              host: ["{{baseUrl}}"],
-              path: ["transactions", "{{transactionId}}", "reject"]
-            },
-            description: "Từ chối lệnh rút (sai thông tin STK...) và tự động hoàn trả 100% số tiền về ví người dùng."
+            url: createUrl("/transactions/tx-103/reject"),
+            description: "Từ chối lệnh rút tx-103 (sai thông tin STK...) và tự động hoàn trả 100% số tiền về ví người dùng."
           },
           event: createTestScript([
             ...testOkJson,
@@ -1151,37 +994,31 @@ const collection = {
           ])
         },
         {
-          name: "Alias: Duyệt lệnh rút tiền (PATCH /wallet/withdraw/:id/approve)",
+          name: "Alias: Duyệt lệnh rút tiền (PATCH /wallet/withdraw/tx-103/approve)",
           request: {
             method: "PATCH",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/wallet/withdraw/{{transactionId}}/approve",
-              host: ["{{baseUrl}}"],
-              path: ["wallet", "withdraw", "{{transactionId}}", "approve"]
-            },
-            description: "Đường dẫn tương thích duyệt rút tiền qua phân hệ ví."
+            url: createUrl("/wallet/withdraw/tx-103/approve"),
+            description: "Đường dẫn tương thích duyệt rút tiền qua phân hệ ví cho tx-103."
           },
           event: createTestScript(testOkJson)
         },
         {
-          name: "Alias: Từ chối lệnh rút tiền (PATCH /wallet/withdraw/:id/reject)",
+          name: "Alias: Từ chối lệnh rút tiền (PATCH /wallet/withdraw/tx-103/reject)",
           request: {
             method: "PATCH",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/wallet/withdraw/{{transactionId}}/reject",
-              host: ["{{baseUrl}}"],
-              path: ["wallet", "withdraw", "{{transactionId}}", "reject"]
-            },
-            description: "Đường dẫn tương thích từ chối rút tiền qua phân hệ ví."
+            url: createUrl("/wallet/withdraw/tx-103/reject"),
+            description: "Đường dẫn tương thích từ chối rút tiền qua phân hệ ví cho tx-103."
           },
           event: createTestScript(testOkJson)
         }
       ]
     },
 
+    // -------------------------------------------------------------
     // 08. Eco Rewards (Điểm xanh & Kho quà)
+    // -------------------------------------------------------------
     {
       name: "08. Eco Rewards (Điểm xanh & Kho quà)",
       description: "Chương trình đổi quà xanh, tích lũy điểm thưởng khi tái sử dụng đồ cũ và đối soát quà tặng.",
@@ -1191,11 +1028,7 @@ const collection = {
           request: {
             method: "GET",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/eco/gifts",
-              host: ["{{baseUrl}}"],
-              path: ["eco", "gifts"]
-            },
+            url: createUrl("/eco/gifts"),
             description: "Lấy danh mục quà tặng xanh (Voucher VIP, Túi vải, Cây xanh, Bình giữ nhiệt) kèm số điểm yêu cầu."
           },
           event: createTestScript([
@@ -1204,7 +1037,6 @@ const collection = {
             "    var res = pm.response.json();",
             "    pm.expect(res.data).to.be.an('array');",
             "    pm.expect(res.data.length).to.be.above(0);",
-            "    if (res.data.length > 0) pm.environment.set('giftId', res.data[0].id);",
             "});"
           ])
         },
@@ -1223,17 +1055,13 @@ const collection = {
                 desc: "Gồm 3 ống hút inox và cọ rửa vệ sinh tiện lợi mang theo"
               }, null, 2)
             },
-            url: {
-              raw: "{{baseUrl}}/eco/gifts",
-              host: ["{{baseUrl}}"],
-              path: ["eco", "gifts"]
-            },
+            url: createUrl("/eco/gifts"),
             description: "Quản trị viên bổ sung quà tặng mới vào kho đổi thưởng."
           },
           event: createTestScript(testCreatedJson)
         },
         {
-          name: "Cập nhật quà tặng xanh (PUT /eco/gifts/:id)",
+          name: "Cập nhật quà tặng xanh theo ID thực tế (PUT /eco/gifts/gift-101)",
           request: {
             method: "PUT",
             header: [{ key: "Content-Type", value: "application/json" }],
@@ -1244,12 +1072,8 @@ const collection = {
                 stock: 80
               }, null, 2)
             },
-            url: {
-              raw: "{{baseUrl}}/eco/gifts/{{giftId}}",
-              host: ["{{baseUrl}}"],
-              path: ["eco", "gifts", "{{giftId}}"]
-            },
-            description: "Điều chỉnh số điểm đổi hoặc số lượng tồn kho của quà tặng."
+            url: createUrl("/eco/gifts/gift-101"),
+            description: "Điều chỉnh số điểm đổi hoặc số lượng tồn kho của phần quà Túi Vải Canvas Eco (ID thực tế: gift-101)."
           },
           event: createTestScript(testOkJson)
         },
@@ -1261,16 +1085,12 @@ const collection = {
             body: {
               mode: "raw",
               raw: JSON.stringify({
-                user_id: "{{adminId}}",
-                gift_id: "{{giftId}}"
+                user_id: "usr-admin",
+                gift_id: "gift-101"
               }, null, 2)
             },
-            url: {
-              raw: "{{baseUrl}}/eco/exchange",
-              host: ["{{baseUrl}}"],
-              path: ["eco", "exchange"]
-            },
-            description: "Sử dụng điểm Eco tích lũy để nhận voucher/quà tặng xanh. Điểm được trừ và trừ 1 đơn vị tồn kho trong MongoDB."
+            url: createUrl("/eco/exchange"),
+            description: "Sử dụng điểm Eco tích lũy của usr-admin để nhận voucher Túi vải Canvas (gift-101). Điểm được trừ và trừ 1 đơn vị tồn kho trong MongoDB."
           },
           event: createTestScript([
             ...testOkJson,
@@ -1286,34 +1106,27 @@ const collection = {
           request: {
             method: "GET",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/eco/exchanges",
-              host: ["{{baseUrl}}"],
-              path: ["eco", "exchanges"]
-            },
+            url: createUrl("/eco/exchanges"),
             description: "Xem toàn bộ danh sách các lượt đổi quà tặng của cộng đồng."
           },
           event: createTestScript(testOkJson)
         },
         {
-          name: "Lịch sử đổi quà của người dùng cụ thể",
+          name: "Lịch sử đổi quà của người dùng cụ thể (usr-101)",
           request: {
             method: "GET",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/eco/exchanges?user_id={{userId}}",
-              host: ["{{baseUrl}}"],
-              path: ["eco", "exchanges"],
-              query: [{ key: "user_id", value: "{{userId}}" }]
-            },
-            description: "Truy vấn lịch sử các phần quà đã đổi của thành viên hiện tại phục vụ trang eco-rewards.html."
+            url: createUrl("/eco/exchanges", [{ key: "user_id", value: "usr-101" }]),
+            description: "Truy vấn lịch sử các phần quà đã đổi của thành viên usr-101 phục vụ trang eco-rewards.html."
           },
           event: createTestScript(testOkJson)
         }
       ]
     },
 
+    // -------------------------------------------------------------
     // 09. Community Reports (Báo cáo vi phạm)
+    // -------------------------------------------------------------
     {
       name: "09. Community Reports (Báo cáo vi phạm)",
       description: "Tiếp nhận tố giác lừa đảo/hàng giả, thẩm định và xử phạt theo Quy chuẩn Cộng đồng.",
@@ -1323,11 +1136,7 @@ const collection = {
           request: {
             method: "GET",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/reports",
-              host: ["{{baseUrl}}"],
-              path: ["reports"]
-            },
+            url: createUrl("/reports"),
             description: "Lấy danh sách các bài đăng bị cộng đồng gắn cờ vi phạm để Admin thẩm định."
           },
           event: createTestScript([
@@ -1335,7 +1144,6 @@ const collection = {
             "pm.test('Reports array returned', function () {",
             "    var res = pm.response.json();",
             "    pm.expect(res.data).to.be.an('array');",
-            "    if (res.data.length > 0) pm.environment.set('reportId', res.data[0].id);",
             "});"
           ])
         },
@@ -1344,12 +1152,7 @@ const collection = {
           request: {
             method: "GET",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/reports?status=pending",
-              host: ["{{baseUrl}}"],
-              path: ["reports"],
-              query: [{ key: "status", value: "pending" }]
-            },
+            url: createUrl("/reports", [{ key: "status", value: "pending" }]),
             description: "Lọc các báo cáo mới gửi chưa được Admin phê duyệt hoặc bác bỏ."
           },
           event: createTestScript(testOkJson)
@@ -1362,35 +1165,27 @@ const collection = {
             body: {
               mode: "raw",
               raw: JSON.stringify({
-                target_id: "{{postId}}",
+                target_id: "post-101",
                 target_title: "iPhone 12 Pro Max",
-                target_seller: "Người bán ReMarket",
-                reported_by: "Người Dùng Cảnh Giác",
+                target_seller: "Nguyễn Văn A",
+                reported_by: "Trần Minh Đức",
                 violation_type: "rules",
                 reason: "Hình ảnh sao chép từ mạng và có dấu hiệu yêu cầu cọc tiền trước",
                 severity: "medium"
               }, null, 2)
             },
-            url: {
-              raw: "{{baseUrl}}/reports",
-              host: ["{{baseUrl}}"],
-              path: ["reports"]
-            },
+            url: createUrl("/reports"),
             description: "Người dùng gửi cảnh báo tin đăng vi phạm từ trang chi tiết sản phẩm (product-detail.html)."
           },
           event: createTestScript(testCreatedJson)
         },
         {
-          name: "Bác bỏ báo cáo sai sự thật (PATCH /reports/:id/dismiss)",
+          name: "Bác bỏ báo cáo sai sự thật theo ID thực tế (PATCH /reports/rep-101/dismiss)",
           request: {
             method: "PATCH",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/reports/{{reportId}}/dismiss",
-              host: ["{{baseUrl}}"],
-              path: ["reports", "{{reportId}}", "dismiss"]
-            },
-            description: "Admin xác minh tin đăng hợp lệ và bác bỏ khiếu nại sai lệch."
+            url: createUrl("/reports/rep-101/dismiss"),
+            description: "Admin xác minh tin đăng hợp lệ và bác bỏ khiếu nại sai lệch cho báo cáo rep-101."
           },
           event: createTestScript([
             ...testOkJson,
@@ -1401,16 +1196,12 @@ const collection = {
           ])
         },
         {
-          name: "Tạm ẩn tin đăng vi phạm (PATCH /reports/:id/hide-post)",
+          name: "Tạm ẩn tin đăng vi phạm theo ID thực tế (PATCH /reports/rep-101/hide-post)",
           request: {
             method: "PATCH",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/reports/{{reportId}}/hide-post",
-              host: ["{{baseUrl}}"],
-              path: ["reports", "{{reportId}}", "hide-post"]
-            },
-            description: "Admin tạm ẩn tin đăng vi phạm khỏi sàn mua bán công khai."
+            url: createUrl("/reports/rep-101/hide-post"),
+            description: "Admin tạm ẩn tin đăng vi phạm liên quan đến báo cáo rep-101 khỏi sàn mua bán công khai."
           },
           event: createTestScript([
             ...testOkJson,
@@ -1421,74 +1212,58 @@ const collection = {
           ])
         },
         {
-          name: "Alias: Tạm ẩn tin vi phạm (PATCH /reports/:id/hide)",
+          name: "Alias: Tạm ẩn tin vi phạm (PATCH /reports/rep-101/hide)",
           request: {
             method: "PATCH",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/reports/{{reportId}}/hide",
-              host: ["{{baseUrl}}"],
-              path: ["reports", "{{reportId}}", "hide"]
-            },
-            description: "Đường dẫn tương thích tạm ẩn tin vi phạm."
+            url: createUrl("/reports/rep-101/hide"),
+            description: "Đường dẫn tương thích tạm ẩn tin vi phạm cho rep-101."
           },
           event: createTestScript(testOkJson)
         },
         {
-          name: "Khóa bài đăng vi phạm (PATCH /reports/:id/lock-post)",
+          name: "Khóa bài đăng vi phạm theo ID thực tế (PATCH /reports/rep-101/lock-post)",
           request: {
             method: "PATCH",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/reports/{{reportId}}/lock-post",
-              host: ["{{baseUrl}}"],
-              path: ["reports", "{{reportId}}", "lock-post"]
-            },
-            description: "Chuyển bài đăng sang trạng thái rejected vĩnh viễn và đánh dấu báo cáo resolved."
+            url: createUrl("/reports/rep-101/lock-post"),
+            description: "Chuyển bài đăng sang trạng thái rejected vĩnh viễn và đánh dấu báo cáo rep-101 resolved."
           },
           event: createTestScript(testOkJson)
         },
         {
-          name: "Alias: Khóa bài đăng vi phạm (PATCH /reports/:id/lock)",
+          name: "Alias: Khóa bài đăng vi phạm (PATCH /reports/rep-101/lock)",
           request: {
             method: "PATCH",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/reports/{{reportId}}/lock",
-              host: ["{{baseUrl}}"],
-              path: ["reports", "{{reportId}}", "lock"]
-            },
-            description: "Đường dẫn tương thích khóa bài đăng vi phạm."
+            url: createUrl("/reports/rep-101/lock"),
+            description: "Đường dẫn tương thích khóa bài đăng vi phạm cho rep-101."
           },
           event: createTestScript(testOkJson)
         }
       ]
     },
 
+    // -------------------------------------------------------------
     // 10. Conversations & Chat (Hội thoại & Đàm phán)
+    // -------------------------------------------------------------
     {
       name: "10. Conversations & Chat (Hội thoại & Đàm phán)",
       description: "Hệ thống tin nhắn trực tiếp giữa người mua và người bán, gắn chặt với ngữ cảnh món đồ.",
       item: [
         {
-          name: "Lấy danh sách cuộc trò chuyện của người dùng",
+          name: "Lấy danh sách cuộc trò chuyện của người dùng (usr-101)",
           request: {
             method: "GET",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/conversations?user_id={{userId}}",
-              host: ["{{baseUrl}}"],
-              path: ["conversations"],
-              query: [{ key: "user_id", value: "{{userId}}" }]
-            },
-            description: "Lấy toàn bộ các luồng đàm phán mà người dùng đóng vai trò người mua hoặc người bán."
+            url: createUrl("/conversations", [{ key: "user_id", value: "usr-101" }]),
+            description: "Lấy toàn bộ các luồng đàm phán mà usr-101 đóng vai trò người mua hoặc người bán."
           },
           event: createTestScript([
             ...testOkJson,
             "pm.test('Conversations list returned', function () {",
             "    var res = pm.response.json();",
             "    pm.expect(res.data).to.be.an('array');",
-            "    if (res.data.length > 0) pm.environment.set('conversationId', res.data[0].id);",
             "});"
           ])
         },
@@ -1500,18 +1275,14 @@ const collection = {
             body: {
               mode: "raw",
               raw: JSON.stringify({
-                post_id: "{{postId}}",
-                buyer_id: "{{userId}}",
-                user1_name: "Nguyễn Văn A",
-                user2_name: "Trần Minh Đức"
+                post_id: "post-101",
+                buyer_id: "usr-102",
+                user1_name: "Trần Minh Đức",
+                user2_name: "Nguyễn Văn A"
               }, null, 2)
             },
-            url: {
-              raw: "{{baseUrl}}/conversations",
-              host: ["{{baseUrl}}"],
-              path: ["conversations"]
-            },
-            description: "Khởi tạo cuộc hội thoại mới gắn với bài đăng hoặc trả về hội thoại đã có sẵn giữa 2 bên."
+            url: createUrl("/conversations"),
+            description: "Khởi tạo cuộc hội thoại mới gắn với bài đăng post-101 hoặc trả về hội thoại đã có sẵn giữa 2 bên."
           },
           event: createTestScript([
             "pm.test('Status code is 200 or 201', function () {",
@@ -1521,29 +1292,24 @@ const collection = {
             "    var res = pm.response.json();",
             "    pm.expect(res.success).to.eql(true);",
             "    pm.expect(res.data).to.be.an('object');",
-            "    if (res.data.id) pm.environment.set('conversationId', res.data.id);",
             "});"
           ])
         },
         {
-          name: "Gửi tin nhắn trong hội thoại (POST /conversations/:id/messages)",
+          name: "Gửi tin nhắn trong hội thoại theo ID thực tế (POST /conversations/conv-101/messages)",
           request: {
             method: "POST",
             header: [{ key: "Content-Type", value: "application/json" }],
             body: {
               mode: "raw",
               raw: JSON.stringify({
-                sender_id: "{{userId}}",
-                sender_name: "Nguyễn Văn A",
-                content: "Chào bạn, sản phẩm này còn đẩy đủ phụ kiện không bạn?"
+                sender_id: "usr-102",
+                sender_name: "Trần Minh Đức",
+                content: "Chào bạn, sản phẩm này còn đầy đủ phụ kiện zin theo máy không bạn?"
               }, null, 2)
             },
-            url: {
-              raw: "{{baseUrl}}/conversations/{{conversationId}}/messages",
-              host: ["{{baseUrl}}"],
-              path: ["conversations", "{{conversationId}}", "messages"]
-            },
-            description: "Đẩy tin nhắn văn bản vào cuộc trò chuyện thời gian thực."
+            url: createUrl("/conversations/conv-101/messages"),
+            description: "Đẩy tin nhắn văn bản vào cuộc trò chuyện thời gian thực conv-101."
           },
           event: createTestScript([
             ...testOkJson,
@@ -1557,23 +1323,20 @@ const collection = {
       ]
     },
 
+    // -------------------------------------------------------------
     // 11. Favorites (Tin yêu thích)
+    // -------------------------------------------------------------
     {
       name: "11. Favorites (Tin yêu thích)",
       description: "Quản lý danh mục bài đăng đã lưu yêu thích (Bookmark) của người dùng.",
       item: [
         {
-          name: "Lấy danh sách tin đã lưu yêu thích",
+          name: "Lấy danh sách tin đã lưu yêu thích (usr-101)",
           request: {
             method: "GET",
             header: [],
-            url: {
-              raw: "{{baseUrl}}/favorites?user_id={{userId}}",
-              host: ["{{baseUrl}}"],
-              path: ["favorites"],
-              query: [{ key: "user_id", value: "{{userId}}" }]
-            },
-            description: "Truy vấn danh sách các bài đăng người dùng đã nhấp thả tim."
+            url: createUrl("/favorites", [{ key: "user_id", value: "usr-101" }]),
+            description: "Truy vấn danh sách các bài đăng người dùng Nguyễn Văn A (usr-101) đã nhấp thả tim."
           },
           event: createTestScript([
             ...testOkJson,
@@ -1591,15 +1354,11 @@ const collection = {
             body: {
               mode: "raw",
               raw: JSON.stringify({
-                user_id: "{{userId}}",
-                post_id: "{{postId}}"
+                user_id: "usr-101",
+                post_id: "post-101"
               }, null, 2)
             },
-            url: {
-              raw: "{{baseUrl}}/favorites/toggle",
-              host: ["{{baseUrl}}"],
-              path: ["favorites", "toggle"]
-            },
+            url: createUrl("/favorites/toggle"),
             description: "Thao tác Toggle (Lưu tin nếu chưa có / Bỏ lưu nếu đã có) và tự động cập nhật số like bài đăng."
           },
           event: createTestScript([
@@ -1615,7 +1374,9 @@ const collection = {
   ]
 };
 
-// Write files
+// =========================================================================
+// XUẤT FILE COLLECTION VÀ ENVIRONMENT
+// =========================================================================
 const outputDir = path.join(__dirname, '..', 'docs', 'postman');
 fs.mkdirSync(outputDir, { recursive: true });
 
