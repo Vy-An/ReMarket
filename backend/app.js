@@ -14,7 +14,6 @@ var cors = require('cors');
 // Nhúng router vào
 var apiRouter = require('./routes/api');
 var indexRouter = require('./routes/index');
-var usersRouter = require('./routes/users');
 
 var app = express();
 
@@ -39,7 +38,6 @@ app.use('/api', apiRouter);
 
 // Mount View & Static Page Routers
 app.use('/', indexRouter);
-app.use('/users', usersRouter);
 
 // catch 404 and forward to error handler
 app.use(function(req, res, next) {

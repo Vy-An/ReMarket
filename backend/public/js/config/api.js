@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  * REMARKET - CLIENT API CONFIGURATION
- * Cấu hình kết nối API tập trung cho Frontend
+ * Cấu hình kết nối API tập trung cho Frontend độc lập
  * =============================================================================
  */
 

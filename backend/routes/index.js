@@ -91,30 +91,7 @@ const adminTabsMap = {
   'settings': 'Cài Đặt & Xuất Báo Cáo - ReMarket Admin'
 };
 
-function checkAdminAuth(req, res, next) {
-  const roleCookie = req.cookies.remarket_role;
-  const userCookie = req.cookies.remarket_user;
-  let user = null;
-  if (userCookie) {
-    try {
-      user = JSON.parse(decodeURIComponent(userCookie));
-    } catch (e) {
-      try { user = JSON.parse(userCookie); } catch (e2) {}
-    }
-  }
-  const userRole = (user && user.role) || roleCookie;
-
-  // Nếu người dùng đã đăng nhập với vai trò không phải admin -> Chặn 403 Forbidden
-  if (userRole && userRole !== 'admin') {
-    return res.status(403).render('error', {
-      layout: false,
-      message: '⛔ 403 - TRUY CẬP BỊ TỪ CHỐI: Trang này chỉ dành riêng cho Quản Trị Viên (Admin) ReMarket!',
-      error: { status: 403, stack: 'Tài khoản người dùng thông thường không có đặc quyền để truy cập khu vực quản trị.' }
-    });
-  }
-
-  next();
-}
+const { checkAdminAuth } = require('../middleware/auth.middleware');
 
 /* 1. Tổng quan sàn (Home) */
 router.get(['/admin', '/admin.html', '/admin/home', '/admin-home.html'], checkAdminAuth, function(req, res, next) {
