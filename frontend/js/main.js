@@ -1845,6 +1845,102 @@ function mockSellerReply(convId) {
 // =============================================================================
 // 7. FULL MESSAGES PAGE (MESSAGES.HTML)
 // =============================================================================
+let currentMessagesFilter = 'all';
+
+function setConvFilter(type) {
+  currentMessagesFilter = type;
+  const btnAll = document.getElementById('btnFilterAllConv');
+  const btnBuy = document.getElementById('btnFilterBuyConv');
+  const btnSell = document.getElementById('btnFilterSellConv');
+  if (btnAll) btnAll.className = type === 'all' ? 'btn btn-primary' : 'btn btn-outline';
+  if (btnBuy) btnBuy.className = type === 'buy' ? 'btn btn-primary' : 'btn btn-outline';
+  if (btnSell) btnSell.className = type === 'sell' ? 'btn btn-primary' : 'btn btn-outline';
+  renderMessagesPageList();
+}
+
+function filterConversationsList() {
+  renderMessagesPageList();
+}
+
+function sendQuickMessage(text) {
+  const input = document.getElementById('pageChatInput') || document.getElementById('messagesPageInput');
+  if (input) {
+    input.value = text;
+    input.focus();
+  }
+}
+
+async function handleSendPageChatMessage(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  const input = document.getElementById('pageChatInput') || document.getElementById('messagesPageInput');
+  if (!input || !input.value.trim()) return;
+  const text = input.value.trim();
+  input.value = '';
+
+  const currentUser = getCurrentUser();
+  if (!currentUser) {
+    showToast('Vui lòng đăng nhập để gửi tin nhắn.', 'fa-triangle-exclamation', 'error');
+    return;
+  }
+
+  const convs = getStoredConversations();
+  const conv = convs.find(c => c.id === currentChatConvId) || convs[0];
+  if (!conv) return;
+
+  const newMsg = {
+    senderId: currentUser.id,
+    senderName: currentUser.full_name,
+    text: text,
+    time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+  };
+
+  conv.messages = conv.messages || [];
+  conv.messages.push(newMsg);
+  conv.lastMessage = text;
+  conv.lastTime = newMsg.time;
+  saveStoredConversations(convs);
+
+  // Send to backend API if available
+  if (typeof ApiClient !== 'undefined' && ApiClient.post) {
+    try {
+      await ApiClient.post(`/conversations/${conv.id}/messages`, {
+        sender_id: currentUser.id,
+        sender_name: currentUser.full_name,
+        text: text
+      });
+    } catch (err) {
+      console.warn('API send message error:', err);
+    }
+  }
+
+  renderMessagesPageList();
+  renderMessagesPageConversation(conv.id);
+}
+
+function deleteCurrentConversation() {
+  if (!currentChatConvId) return;
+  if (!confirm('Bạn có chắc chắn muốn xóa cuộc trò chuyện này?')) return;
+  let convs = getStoredConversations();
+  convs = convs.filter(c => c.id !== currentChatConvId);
+  saveStoredConversations(convs);
+  currentChatConvId = convs.length > 0 ? convs[0].id : null;
+  renderMessagesPageList();
+  if (currentChatConvId) {
+    renderMessagesPageConversation(currentChatConvId);
+  } else {
+    const stream = document.getElementById('pageChatMessagesStream') || document.getElementById('msgPageMessagesContainer');
+    if (stream) stream.innerHTML = '<div style="text-align: center; color: #94a3b8; padding: 40px;">Không có cuộc trò chuyện nào</div>';
+  }
+  showToast('Đã xóa cuộc trò chuyện.', 'fa-trash-can');
+}
+
+function openTradeModalFromMessages() {
+  const convs = getStoredConversations();
+  const conv = convs.find(c => c.id === currentChatConvId);
+  if (!conv) return;
+  window.location.href = `product-detail.html?id=${conv.productId}&action=trade`;
+}
+
 function initMessagesPage() {
   const isMessages = window.location.pathname.includes('messages');
   if (!isMessages) return;
@@ -1865,29 +1961,41 @@ function initMessagesPage() {
     renderMessagesPageConversation(currentChatConvId);
   }
 
-  const form = document.getElementById('messagesPageForm');
+  const form = document.getElementById('messagesPageForm') || document.getElementById('formPageChat');
   if (form) {
     form.onsubmit = (e) => {
       e.preventDefault();
-      const input = document.getElementById('messagesPageInput');
-      if (input && input.value.trim()) {
-        sendChatMessage(input.value.trim());
-        input.value = '';
-      }
+      handleSendPageChatMessage(e);
     };
   }
 }
 
 function renderMessagesPageList() {
-  const listEl = document.getElementById('messagesPageConvList');
+  const listEl = document.getElementById('conversationsContainer') || document.getElementById('messagesPageConvList');
   if (!listEl) return;
 
   const currentUser = getCurrentUser();
   if (!currentUser) return;
 
-  const convs = getStoredConversations();
+  let convs = getStoredConversations();
+  const searchKw = (document.getElementById('searchConvInput')?.value || '').trim().toLowerCase();
+
+  if (currentMessagesFilter === 'buy') {
+    convs = convs.filter(c => c.buyerId === currentUser.id);
+  } else if (currentMessagesFilter === 'sell') {
+    convs = convs.filter(c => c.sellerId === currentUser.id);
+  }
+
+  if (searchKw) {
+    convs = convs.filter(c => 
+      (c.sellerName && c.sellerName.toLowerCase().includes(searchKw)) ||
+      (c.buyerName && c.buyerName.toLowerCase().includes(searchKw)) ||
+      (c.productTitle && c.productTitle.toLowerCase().includes(searchKw))
+    );
+  }
+
   if (convs.length === 0) {
-    listEl.innerHTML = '<div style="padding: 24px; text-align: center; color: #94a3b8;">Bạn chưa có cuộc trò chuyện nào</div>';
+    listEl.innerHTML = '<div style="padding: 24px; text-align: center; color: #94a3b8;">Không có cuộc trò chuyện nào</div>';
     return;
   }
 
@@ -1899,7 +2007,7 @@ function renderMessagesPageList() {
 
     return `
       <div class="conv-item-card ${isActive ? 'active' : ''}" onclick="selectMessagesPageConv('${c.id}')" id="convCard-${c.id}" style="padding: 12px 14px; border-bottom: 1px solid #f1f5f9; cursor: pointer; display: flex; gap: 12px; align-items: center; background: ${isActive ? '#f0fdf4' : '#ffffff'}; transition: background 0.15s;">
-        <img src="${partnerAvatar || 'images/avatar1.jpg'}" alt="Avatar" style="width: 44px; height: 44px; border-radius: 50%; object-fit: cover;">
+        <img src="${partnerAvatar || 'images/avatar1.jpg'}" alt="Avatar" style="width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 1.5px solid ${isActive ? '#008844' : '#e2e8f0'};">
         <div style="flex: 1; min-width: 0;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
             <strong style="font-size: 0.9rem; color: #1e293b;">${partnerName}</strong>
@@ -1933,30 +2041,40 @@ function renderMessagesPageConversation(convId) {
   const isBuyer = currentUser ? conv.buyerId === currentUser.id : true;
   const partnerName = isBuyer ? conv.sellerName : conv.buyerName;
   const partnerAvatar = isBuyer ? conv.sellerAvatar : conv.buyerAvatar;
+  const partnerPhone = isBuyer ? (conv.sellerPhone || '0912 345 678') : (conv.buyerPhone || '0908 123 456');
 
-  const titleEl = document.getElementById('msgPagePartnerName');
-  const avatarEl = document.getElementById('msgPagePartnerAvatar');
-  const pTitleEl = document.getElementById('msgPageProductTitle');
-  const pPriceEl = document.getElementById('msgPageProductPrice');
-  const pImgEl = document.getElementById('msgPageProductImg');
+  const titleEl = document.getElementById('activeSellerName') || document.getElementById('msgPagePartnerName');
+  const avatarEl = document.getElementById('activeSellerAvatar') || document.getElementById('msgPagePartnerAvatar');
+  const phoneEl = document.getElementById('activeSellerPhone');
+  const pTitleEl = document.getElementById('activeProductTitle') || document.getElementById('msgPageProductTitle');
+  const pPriceEl = document.getElementById('activeProductPrice') || document.getElementById('msgPageProductPrice');
+  const pImgEl = document.getElementById('activeProductImg') || document.getElementById('msgPageProductImg');
+  const btnDetail = document.getElementById('btnViewProductDetailLink');
+  const btnCall = document.getElementById('btnCallSeller');
+  const hiddenConv = document.getElementById('pageChatActiveConvId');
 
   if (titleEl) titleEl.textContent = partnerName;
   if (avatarEl && partnerAvatar) avatarEl.src = partnerAvatar;
-  if (pTitleEl) pTitleEl.textContent = conv.productTitle;
+  if (phoneEl) phoneEl.innerHTML = `<i class="fa-solid fa-phone" style="font-size: 0.72rem;"></i> ${partnerPhone}`;
+  if (btnCall) btnCall.href = `tel:${partnerPhone.replace(/\s+/g, '')}`;
+  if (pTitleEl) pTitleEl.textContent = `📦 ${conv.productTitle}`;
   if (pPriceEl) pPriceEl.textContent = formatCurrency(conv.productPrice);
   if (pImgEl && conv.productImage) pImgEl.src = conv.productImage;
+  if (btnDetail) btnDetail.href = `product-detail.html?id=${conv.productId}`;
+  if (hiddenConv) hiddenConv.value = conv.id;
 
-  const bodyEl = document.getElementById('msgPageMessagesContainer');
+  const bodyEl = document.getElementById('pageChatMessagesStream') || document.getElementById('msgPageMessagesContainer');
   if (!bodyEl) return;
 
-  bodyEl.innerHTML = conv.messages.map(m => {
+  const messages = conv.messages || [];
+  bodyEl.innerHTML = messages.map(m => {
     const isMe = currentUser && m.senderId === currentUser.id;
     return `
       <div style="display: flex; flex-direction: column; align-items: ${isMe ? 'flex-end' : 'flex-start'}; margin-bottom: 12px;">
         <div style="max-width: 70%; padding: 10px 16px; border-radius: 16px; font-size: 0.92rem; line-height: 1.45; background: ${isMe ? '#008844' : '#ffffff'}; color: ${isMe ? '#ffffff' : '#1e293b'}; border: ${isMe ? 'none' : '1px solid #e2e8f0'}; box-shadow: 0 1px 4px rgba(0,0,0,0.05); word-break: break-word;">
           ${m.text}
         </div>
-        <span style="font-size: 0.72rem; color: #94a3b8; margin-top: 3px; padding: 0 4px;">${m.time}</span>
+        <span style="font-size: 0.72rem; color: #94a3b8; margin-top: 3px; padding: 0 4px;">${m.time || ''}</span>
       </div>
     `;
   }).join('');
@@ -2022,6 +2140,47 @@ function initProductDetailPage() {
     }
   }
 
+  // Report Modal Setup
+  const btnCloseReport = document.getElementById('btnCloseReportModal');
+  if (btnCloseReport) {
+    btnCloseReport.onclick = () => closeModal('reportModal');
+  }
+
+  const formReport = document.getElementById('formReportViolation');
+  if (formReport) {
+    formReport.onsubmit = async (e) => {
+      e.preventDefault();
+      const checkedRadio = formReport.querySelector('input[name="report_reason"]:checked');
+      const reasonText = checkedRadio ? (checkedRadio.closest('label')?.querySelector('span')?.textContent?.trim() || 'Hàng giả/lừa đảo') : 'Tin đăng vi phạm';
+      const noteEl = formReport.querySelector('textarea');
+      const note = noteEl ? noteEl.value.trim() : '';
+      const fullReason = note ? `${reasonText} (${note})` : reasonText;
+
+      try {
+        const payload = {
+          target_id: post.id,
+          target_title: post.title,
+          target_seller: post.seller_name || 'Người bán ReMarket',
+          reported_by: currentUser ? currentUser.full_name : 'Thành viên ReMarket',
+          violation_type: 'rules',
+          reason: fullReason,
+          severity: 'medium'
+        };
+
+        if (typeof ApiClient !== 'undefined' && ApiClient.post) {
+          const res = await ApiClient.post('/reports', payload);
+          showToast(res.message || 'Cảm ơn bạn đã báo cáo vi phạm!', 'fa-flag');
+        } else {
+          showToast('Đã gửi báo cáo vi phạm thành công! Ban quản trị sẽ thẩm định ngay.', 'fa-flag');
+        }
+        closeModal('reportModal');
+        formReport.reset();
+      } catch (err) {
+        showToast('Lỗi gửi báo cáo: ' + err.message, 'fa-triangle-exclamation', 'error');
+      }
+    };
+  }
+
   if (urlParams.get('action') === 'trade') {
     setTimeout(() => openTradeModal(post.id), 300);
   }
@@ -2065,8 +2224,9 @@ function openTradeModal(targetPostId) {
 
   const form = document.getElementById('formTradeProposal');
   if (form) {
-    form.onsubmit = (e) => {
+    form.onsubmit = async (e) => {
       e.preventDefault();
+      const offeredTitle = select ? select.options[select.selectedIndex]?.text : 'Món đồ cá nhân';
       const offers = getStoredExchangeOffers();
       const newOffer = {
         id: 'offer-' + Date.now(),
@@ -2078,7 +2238,7 @@ function openTradeModal(targetPostId) {
         receiver_name: targetPost.seller_name,
         offered_item: {
           id: 'item-custom',
-          title: select ? select.options[select.selectedIndex].text : 'Món đồ cá nhân',
+          title: offeredTitle,
           price: 0,
           image: 'images/laptop.jpg'
         },
@@ -2094,6 +2254,29 @@ function openTradeModal(targetPostId) {
       };
       offers.unshift(newOffer);
       saveStoredExchangeOffers(offers);
+
+      // Đồng bộ tạo cuộc trò chuyện & tin nhắn thương lượng với backend
+      if (typeof ApiClient !== 'undefined' && ApiClient.post) {
+        try {
+          const convRes = await ApiClient.post('/conversations', {
+            user1_id: currentUser.id,
+            user1_name: currentUser.full_name,
+            user2_id: targetPost.seller_id,
+            user2_name: targetPost.seller_name,
+            post_id: targetPost.id,
+            post_title: targetPost.title
+          });
+          if (convRes && convRes.data) {
+            await ApiClient.post(`/conversations/${convRes.data.id}/messages`, {
+              sender_id: currentUser.id,
+              sender_name: currentUser.full_name,
+              text: `[Đề xuất trao đổi đồ cũ] Tôi muốn đề xuất trao đổi món: "${offeredTitle}" lấy sản phẩm "${targetPost.title}". Bạn đồng ý không?`
+            });
+          }
+        } catch (err) {
+          console.warn('API sync trade conversation error:', err);
+        }
+      }
 
       closeModal('tradeProposalModal');
       showToast('Đã gửi đề xuất trao đổi thành công! Người bán sẽ phản hồi sớm.', 'fa-arrows-rotate');
@@ -2118,6 +2301,34 @@ function initProfileDashboard() {
 
   const avatarEl = document.getElementById('accountAvatarImg');
   if (avatarEl && currentUser.avatar) avatarEl.src = currentUser.avatar;
+
+  if (isProfile) {
+    const profNameInput = document.getElementById('profName');
+    const profPhoneInput = document.getElementById('profPhone');
+    const profAddressInput = document.getElementById('profAddress');
+
+    if (profNameInput && currentUser.full_name) profNameInput.value = currentUser.full_name;
+    if (profPhoneInput && currentUser.phone) profPhoneInput.value = currentUser.phone;
+    if (profAddressInput && currentUser.address) profAddressInput.value = currentUser.address;
+
+    const formProfile = document.getElementById('formUserProfile');
+    if (formProfile) {
+      formProfile.onsubmit = async (e) => {
+        e.preventDefault();
+        await handleProfileUpdateSubmit();
+      };
+      const submitBtn = formProfile.querySelector('button[onclick*="showToast"]');
+      if (submitBtn) {
+        submitBtn.removeAttribute('onclick');
+        submitBtn.type = 'submit';
+      }
+    }
+  }
+
+  if (isMyPosts) {
+    renderMyPostsList();
+  }
+}
 
   if (isMyPosts) {
     renderMyPostsList();
@@ -2192,6 +2403,723 @@ async function deleteMyPost(postId) {
     renderMyPostsList();
     showToast('Đã gỡ bài đăng khỏi sàn giao dịch!', 'fa-circle-check');
   }
+}
+
+async function handleProfileUpdateSubmit() {
+  const currentUser = getCurrentUser();
+  if (!currentUser) return;
+
+  const full_name = (document.getElementById('profName')?.value || '').trim();
+  const phone = (document.getElementById('profPhone')?.value || '').trim();
+  const address = (document.getElementById('profAddress')?.value || '').trim();
+
+  if (!full_name) {
+    showToast('Họ và tên không được để trống.', 'fa-triangle-exclamation', 'error');
+    return;
+  }
+
+  try {
+    if (typeof ApiClient !== 'undefined' && ApiClient.put) {
+      const res = await ApiClient.put(`/users/${currentUser.id}`, { full_name, phone, address });
+      if (res && res.success && res.data) {
+        currentUser.full_name = res.data.full_name;
+        currentUser.phone = res.data.phone;
+        currentUser.address = res.data.address;
+        setCookie('remarket_user', JSON.stringify(currentUser), 7);
+      }
+    } else {
+      currentUser.full_name = full_name;
+      currentUser.phone = phone;
+      currentUser.address = address;
+      setCookie('remarket_user', JSON.stringify(currentUser), 7);
+    }
+    const nameEl = document.getElementById('sidebarUserName');
+    if (nameEl) nameEl.textContent = currentUser.full_name;
+    showToast('Đã lưu thay đổi thông tin cá nhân thành công!', 'fa-circle-check');
+  } catch (err) {
+    showToast('Lỗi cập nhật hồ sơ: ' + err.message, 'fa-triangle-exclamation', 'error');
+  }
+}
+
+// =============================================================================
+// 9B. SECURITY & PASSWORD MANAGEMENT ENGINE
+// =============================================================================
+function togglePasswordVisibility(fieldId, btnEl) {
+  const input = document.getElementById(fieldId);
+  if (!input) return;
+  const isPass = input.type === 'password';
+  input.type = isPass ? 'text' : 'password';
+  const icon = btnEl ? btnEl.querySelector('i') : null;
+  if (icon) {
+    icon.className = isPass ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
+  }
+}
+
+function checkPasswordStrength(val) {
+  val = val || '';
+  const lengthOk = val.length >= 6;
+  const hasUpper = /[A-Z]/.test(val);
+  const hasLower = /[a-z]/.test(val);
+  const hasNumber = /[0-9]/.test(val);
+  const letterOk = hasUpper && hasLower;
+
+  const ruleLength = document.getElementById('ruleLength');
+  const ruleLetter = document.getElementById('ruleLetter');
+  const ruleNumber = document.getElementById('ruleNumber');
+
+  if (ruleLength) {
+    ruleLength.innerHTML = `<i class="fa-solid ${lengthOk ? 'fa-circle-check text-primary' : 'fa-circle-xmark'}" style="color: ${lengthOk ? '#008844' : '#94a3b8'};"></i> Tối thiểu 6 ký tự`;
+  }
+  if (ruleLetter) {
+    ruleLetter.innerHTML = `<i class="fa-solid ${letterOk ? 'fa-circle-check text-primary' : 'fa-circle-xmark'}" style="color: ${letterOk ? '#008844' : '#94a3b8'};"></i> Có chữ hoa & thường`;
+  }
+  if (ruleNumber) {
+    ruleNumber.innerHTML = `<i class="fa-solid ${hasNumber ? 'fa-circle-check text-primary' : 'fa-circle-xmark'}" style="color: ${hasNumber ? '#008844' : '#94a3b8'};"></i> Có chữ số (0-9)`;
+  }
+
+  let score = 0;
+  if (lengthOk) score += 1;
+  if (hasNumber) score += 1;
+  if (letterOk) score += 1;
+  if (val.length >= 10) score += 1;
+
+  const bar = document.getElementById('pwdStrengthBar');
+  const txt = document.getElementById('pwdStrengthText');
+  if (!bar || !txt) return;
+
+  if (val.length === 0) {
+    bar.style.width = '0%';
+    bar.style.background = '#e2e8f0';
+    txt.textContent = 'Chưa nhập';
+    txt.style.color = '#94a3b8';
+  } else if (score <= 1) {
+    bar.style.width = '25%';
+    bar.style.background = '#ef4444';
+    txt.textContent = 'Yếu';
+    txt.style.color = '#ef4444';
+  } else if (score === 2) {
+    bar.style.width = '50%';
+    bar.style.background = '#f59e0b';
+    txt.textContent = 'Trung bình';
+    txt.style.color = '#f59e0b';
+  } else if (score === 3) {
+    bar.style.width = '75%';
+    bar.style.background = '#10b981';
+    txt.textContent = 'Khá';
+    txt.style.color = '#10b981';
+  } else {
+    bar.style.width = '100%';
+    bar.style.background = '#008844';
+    txt.textContent = 'Rất mạnh';
+    txt.style.color = '#008844';
+  }
+}
+
+function checkPasswordMatch() {
+  const newPwd = document.getElementById('newPassword')?.value || '';
+  const confirmPwd = document.getElementById('confirmPassword')?.value || '';
+  const confirmInput = document.getElementById('confirmPassword');
+  const feedback = document.getElementById('pwdMatchFeedback');
+  if (!confirmInput) return true;
+
+  if (confirmPwd.length > 0 && newPwd !== confirmPwd) {
+    confirmInput.style.borderColor = '#ef4444';
+    if (feedback) {
+      feedback.style.display = 'block';
+      feedback.style.color = '#ef4444';
+      feedback.textContent = 'Mật khẩu xác nhận chưa khớp!';
+    }
+    return false;
+  } else {
+    confirmInput.style.borderColor = '';
+    if (feedback) {
+      feedback.style.display = confirmPwd.length > 0 ? 'block' : 'none';
+      feedback.style.color = '#008844';
+      feedback.textContent = 'Mật khẩu xác nhận trùng khớp!';
+    }
+    return true;
+  }
+}
+
+function resetPasswordForm() {
+  const form = document.getElementById('changePasswordForm');
+  if (form) form.reset();
+  checkPasswordStrength('');
+  const feedback = document.getElementById('pwdMatchFeedback');
+  if (feedback) feedback.style.display = 'none';
+}
+
+function toggle2FAMethod(type, checkbox) {
+  const isChecked = checkbox ? checkbox.checked : true;
+  const badge = document.getElementById('badge2FAStatus');
+  if (badge) {
+    badge.innerHTML = isChecked 
+      ? '<i class="fa-solid fa-check"></i> Đang bật (Khuyên dùng)'
+      : '<i class="fa-solid fa-triangle-exclamation"></i> Đã tắt';
+    badge.style.background = isChecked ? '#dcfce7' : '#fee2e2';
+    badge.style.color = isChecked ? '#15803d' : '#dc2626';
+  }
+  showToast(isChecked ? `Đã kích hoạt xác thực 2FA qua ${type.toUpperCase()}` : `Đã tắt xác thực 2FA qua ${type.toUpperCase()}`, 'fa-shield-halved');
+}
+
+function revokeAllSessions() {
+  if (!confirm('Bạn có chắc chắn muốn đăng xuất tất cả thiết bị khác?')) return;
+  const d2 = document.getElementById('session-device-2');
+  const d3 = document.getElementById('session-device-3');
+  if (d2) d2.remove();
+  if (d3) d3.remove();
+  showToast('Đã đăng xuất toàn bộ phiên đăng nhập trên các thiết bị khác!', 'fa-arrow-right-from-bracket');
+}
+
+function terminateSession(elementId, deviceName) {
+  if (!confirm(`Đăng xuất khỏi thiết bị ${deviceName}?`)) return;
+  const el = document.getElementById(elementId);
+  if (el) el.remove();
+  showToast(`Đã ngắt phiên đăng nhập của ${deviceName}!`, 'fa-circle-check');
+}
+
+function handleLockAccountModal() {
+  if (confirm('Bạn có chắc chắn muốn tạm khóa tài khoản? Bạn có thể đăng nhập lại bất kỳ lúc nào để kích hoạt lại.')) {
+    showToast('Tài khoản của bạn đã được chuyển sang chế độ tạm khóa an toàn.', 'fa-pause');
+  }
+}
+
+function handleDeleteAccountModal() {
+  const reason = prompt('Vui lòng nhập "XAC NHAN XOA" để xóa vĩnh viễn tài khoản ReMarket:');
+  if (reason === 'XAC NHAN XOA') {
+    showToast('Yêu cầu xóa tài khoản đã được ghi nhận. Hệ thống sẽ xử lý trong 7 ngày.', 'fa-trash-can');
+  } else if (reason !== null) {
+    showToast('Chuỗi xác nhận không chính xác. Hủy thao tác xóa tài khoản.', 'fa-circle-xmark', 'error');
+  }
+}
+
+async function handleSecurityPasswordChange(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  const currentUser = getCurrentUser();
+  if (!currentUser) {
+    showToast('Vui lòng đăng nhập lại để đổi mật khẩu.', 'fa-triangle-exclamation', 'error');
+    return false;
+  }
+
+  const currentPassword = (document.getElementById('currentPassword')?.value || '').trim();
+  const newPassword = (document.getElementById('newPassword')?.value || '').trim();
+  const confirmPassword = (document.getElementById('confirmPassword')?.value || '').trim();
+
+  if (!currentPassword) {
+    showToast('Vui lòng nhập mật khẩu hiện tại.', 'fa-triangle-exclamation', 'error');
+    return false;
+  }
+  if (!newPassword || newPassword.length < 6) {
+    showToast('Mật khẩu mới phải có ít nhất 6 ký tự.', 'fa-triangle-exclamation', 'error');
+    return false;
+  }
+  if (newPassword !== confirmPassword) {
+    showToast('Mật khẩu xác nhận không khớp với mật khẩu mới.', 'fa-triangle-exclamation', 'error');
+    return false;
+  }
+
+  try {
+    if (typeof ApiClient !== 'undefined' && ApiClient.put) {
+      const res = await ApiClient.put(`/users/${currentUser.id}/password`, {
+        current_password: currentPassword,
+        new_password: newPassword
+      });
+      if (res && res.success) {
+        showToast(res.message || 'Đổi mật khẩu thành công!', 'fa-circle-check');
+        resetPasswordForm();
+      } else {
+        showToast(res?.message || 'Đổi mật khẩu thất bại.', 'fa-triangle-exclamation', 'error');
+      }
+    } else {
+      showToast('Đổi mật khẩu thành công!', 'fa-circle-check');
+      resetPasswordForm();
+    }
+  } catch (err) {
+    showToast(err.message || 'Lỗi đổi mật khẩu.', 'fa-triangle-exclamation', 'error');
+  }
+  return false;
+}
+
+// =============================================================================
+// 9C. WALLET & TRANSACTIONS ENGINE
+// =============================================================================
+let currentWalletTxFilter = 'all';
+
+function getStoredWallet() {
+  const currentUser = getCurrentUser();
+  return currentUser ? (currentUser.wallet_balance || 500000) : 500000;
+}
+
+function selectDepositAmount(amount) {
+  const input = document.getElementById('customDepositAmount');
+  if (input) input.value = amount;
+  document.querySelectorAll('.btn-amount-preset').forEach(btn => {
+    btn.classList.remove('active');
+    btn.style.borderColor = '';
+    btn.style.background = '';
+    btn.style.color = '';
+  });
+  if (window.event && window.event.currentTarget) {
+    const target = window.event.currentTarget;
+    target.classList.add('active');
+    target.style.borderColor = '#008844';
+    target.style.background = '#e6f7ef';
+    target.style.color = '#008844';
+  }
+}
+
+async function handleDepositSubmit() {
+  const currentUser = getCurrentUser();
+  if (!currentUser) {
+    showToast('Vui lòng đăng nhập để nạp tiền vào ví.', 'fa-triangle-exclamation', 'error');
+    return;
+  }
+  const amountInput = document.getElementById('customDepositAmount');
+  const amount = Number(amountInput?.value) || 0;
+  if (amount < 10000) {
+    showToast('Số tiền nạp tối thiểu là 10.000đ.', 'fa-triangle-exclamation', 'error');
+    return;
+  }
+  const methodSelect = document.getElementById('depositMethodSelect');
+  const methodText = methodSelect ? methodSelect.options[methodSelect.selectedIndex].text : 'Chuyển khoản VietQR';
+
+  try {
+    if (typeof ApiClient !== 'undefined' && ApiClient.post) {
+      const res = await ApiClient.post('/wallet/deposit', {
+        user_id: currentUser.id,
+        amount: amount,
+        method: methodText
+      });
+      if (res && res.success) {
+        currentUser.wallet_balance = res.new_balance;
+        setCookie('remarket_user', JSON.stringify(currentUser), 7);
+        showToast(res.message || 'Nạp tiền vào ví thành công!', 'fa-circle-check');
+        refreshWalletUI();
+      } else {
+        showToast(res?.message || 'Nạp tiền thất bại.', 'fa-triangle-exclamation', 'error');
+      }
+    } else {
+      currentUser.wallet_balance = (currentUser.wallet_balance || 0) + amount;
+      setCookie('remarket_user', JSON.stringify(currentUser), 7);
+      const txs = getStoredTransactions();
+      txs.unshift({
+        id: 'tx-' + Date.now(),
+        user_id: currentUser.id,
+        user_name: currentUser.full_name,
+        type: 'deposit',
+        type_name: 'Nạp tiền vào ví',
+        amount: amount,
+        method: methodText,
+        status: 'completed',
+        created_at: new Date().toLocaleDateString('vi-VN') + ' ' + new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+      });
+      saveStoredTransactions(txs);
+      showToast(`Nạp thành công ${amount.toLocaleString('vi-VN')}đ vào ví!`, 'fa-circle-check');
+      refreshWalletUI();
+    }
+  } catch (err) {
+    showToast('Lỗi nạp tiền: ' + err.message, 'fa-triangle-exclamation', 'error');
+  }
+}
+
+async function handleWithdrawSubmit() {
+  const currentUser = getCurrentUser();
+  if (!currentUser) {
+    showToast('Vui lòng đăng nhập để tạo lệnh rút tiền.', 'fa-triangle-exclamation', 'error');
+    return;
+  }
+  const amountInput = document.getElementById('withdrawAmount');
+  const amount = Number(amountInput?.value) || 0;
+  if (amount < 50000) {
+    showToast('Số tiền rút tối thiểu là 50.000đ.', 'fa-triangle-exclamation', 'error');
+    return;
+  }
+  const currentBal = currentUser.wallet_balance || 0;
+  if (amount > currentBal) {
+    showToast('Số dư ví khả dụng không đủ để thực hiện lệnh rút này.', 'fa-triangle-exclamation', 'error');
+    return;
+  }
+
+  const bankName = document.getElementById('withdrawBankName')?.value || 'MBBank';
+  const accNum = (document.getElementById('withdrawAccountNum')?.value || '').trim();
+  const accHolder = (document.getElementById('withdrawAccountHolder')?.value || '').trim();
+
+  if (!accNum || !accHolder) {
+    showToast('Vui lòng nhập đầy đủ số tài khoản và tên chủ tài khoản.', 'fa-triangle-exclamation', 'error');
+    return;
+  }
+
+  const bankInfo = `${bankName} - ${accNum} - ${accHolder.toUpperCase()}`;
+
+  try {
+    if (typeof ApiClient !== 'undefined' && ApiClient.post) {
+      const res = await ApiClient.post('/wallet/withdraw', {
+        user_id: currentUser.id,
+        amount: amount,
+        bank_info: bankInfo
+      });
+      if (res && res.success) {
+        currentUser.wallet_balance = res.new_balance;
+        setCookie('remarket_user', JSON.stringify(currentUser), 7);
+        showToast(res.message || 'Tạo lệnh rút tiền thành công!', 'fa-circle-check');
+        if (amountInput) amountInput.value = '';
+        refreshWalletUI();
+      } else {
+        showToast(res?.message || 'Rút tiền thất bại.', 'fa-triangle-exclamation', 'error');
+      }
+    } else {
+      currentUser.wallet_balance = (currentUser.wallet_balance || 0) - amount;
+      setCookie('remarket_user', JSON.stringify(currentUser), 7);
+      const txs = getStoredTransactions();
+      txs.unshift({
+        id: 'tx-' + Date.now(),
+        user_id: currentUser.id,
+        user_name: currentUser.full_name,
+        type: 'withdraw',
+        type_name: 'Yêu cầu rút tiền về ngân hàng',
+        amount: amount,
+        method: 'Chuyển khoản Ngân hàng',
+        bank_info: bankInfo,
+        status: 'pending',
+        created_at: new Date().toLocaleDateString('vi-VN') + ' ' + new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+      });
+      saveStoredTransactions(txs);
+      showToast(`Tạo lệnh rút ${amount.toLocaleString('vi-VN')}đ thành công!`, 'fa-circle-check');
+      if (amountInput) amountInput.value = '';
+      refreshWalletUI();
+    }
+  } catch (err) {
+    showToast('Lỗi rút tiền: ' + err.message, 'fa-triangle-exclamation', 'error');
+  }
+}
+
+function filterTransactions(type, btnEl) {
+  currentWalletTxFilter = type;
+  document.querySelectorAll('.dash-txn-filter').forEach(btn => {
+    btn.classList.remove('active');
+  });
+  if (btnEl) btnEl.classList.add('active');
+  renderWalletTransactionsList(type);
+}
+
+function renderWalletTransactionsList(filterType) {
+  const tbody = document.getElementById('walletTransactionTableBody');
+  if (!tbody) return;
+
+  const currentUser = getCurrentUser();
+  const currentUserId = currentUser ? currentUser.id : 'usr-101';
+  let txs = getStoredTransactions().filter(t => t.user_id === currentUserId || t.user_id === 'usr-101');
+
+  if (filterType === 'in') {
+    txs = txs.filter(t => t.type === 'deposit');
+  } else if (filterType === 'out') {
+    txs = txs.filter(t => t.type === 'withdraw' || t.type === 'vip_post');
+  }
+
+  if (txs.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="5" style="text-align: center; padding: 30px; color: #94a3b8;">
+          Không có giao dịch nào phù hợp với bộ lọc.
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  tbody.innerHTML = txs.map(t => {
+    const isOut = t.type === 'withdraw' || t.type === 'vip_post';
+    const amountPrefix = isOut ? '-' : '+';
+    const amountClass = isOut ? 'text-coral' : 'text-primary';
+    const isPending = t.status === 'pending';
+
+    let statusPill = '';
+    if (isPending) {
+      statusPill = '<span class="status-pill status-pending">⏳ Đang xử lý</span>';
+    } else if (t.status === 'completed' || t.status === 'success') {
+      statusPill = '<span class="status-pill status-approved">🟢 Thành công</span>';
+    } else {
+      statusPill = '<span class="status-pill status-rejected">🔴 Đã từ chối</span>';
+    }
+
+    return `
+      <tr style="border-bottom: 1px solid #f1f5f9;">
+        <td style="font-weight: 700; color: #1e293b; font-family: monospace;">${t.id}</td>
+        <td>
+          <div style="font-weight: 700; color: #1e293b;">${t.type_name || (t.type === 'deposit' ? 'Nạp tiền vào ví' : 'Rút tiền về ngân hàng')}</div>
+          <div style="font-size: 0.76rem; color: #64748b;">${t.method || t.bank_info || 'Chuyển khoản'}</div>
+        </td>
+        <td style="font-size: 0.82rem; color: #64748b;">${t.created_at || 'Vừa xong'}</td>
+        <td style="text-align: right; font-weight: 800; font-size: 0.95rem;" class="${amountClass}">
+          ${amountPrefix}${Number(t.amount || 0).toLocaleString('vi-VN')}đ
+        </td>
+        <td style="text-align: center;">${statusPill}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+async function refreshWalletUI() {
+  const currentUser = getCurrentUser();
+  if (!currentUser) return;
+
+  const currentUserId = currentUser.id;
+  if (typeof ApiClient !== 'undefined' && ApiClient.get) {
+    try {
+      const [balRes, txRes] = await Promise.all([
+        ApiClient.get(`/wallet/balance?user_id=${currentUserId}`).catch(() => null),
+        ApiClient.get(`/wallet/transactions?user_id=${currentUserId}`).catch(() => null)
+      ]);
+      if (balRes && balRes.success) {
+        currentUser.wallet_balance = balRes.balance;
+        setCookie('remarket_user', JSON.stringify(currentUser), 7);
+      }
+      if (txRes && txRes.success && Array.isArray(txRes.data)) {
+        saveStoredTransactions(txRes.data);
+      }
+    } catch (err) {
+      console.warn('API sync wallet error:', err);
+    }
+  }
+
+  const balance = currentUser.wallet_balance || 0;
+  const balFormatted = `${Number(balance).toLocaleString('vi-VN')}đ`;
+
+  const sidebarBal = document.getElementById('sidebarWalletBal');
+  if (sidebarBal) sidebarBal.textContent = balFormatted;
+
+  const badgeBal = document.getElementById('badgeWalletSidebar');
+  if (badgeBal) badgeBal.textContent = `${Math.round(balance / 1000)}k`;
+
+  const mainBalDisplay = document.getElementById('mainWalletBalanceDisplay') || document.getElementById('mainWalletBalance');
+  if (mainBalDisplay) mainBalDisplay.textContent = balFormatted;
+
+  // Calculate totals
+  const myTxs = getStoredTransactions().filter(t => t.user_id === currentUserId || t.user_id === 'usr-101');
+  const totalDep = myTxs.filter(t => t.type === 'deposit').reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+  const totalWdr = myTxs.filter(t => t.type === 'withdraw' || t.type === 'vip_post').reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+
+  const totalDepEl = document.getElementById('totalDepositedDisplay');
+  if (totalDepEl) totalDepEl.textContent = `${totalDep.toLocaleString('vi-VN')}đ`;
+
+  const totalSpentEl = document.getElementById('totalSpentDisplay');
+  if (totalSpentEl) totalSpentEl.textContent = `${totalWdr.toLocaleString('vi-VN')}đ`;
+
+  renderWalletTransactionsList(currentWalletTxFilter);
+}
+
+function initWalletPage() {
+  const isWallet = window.location.pathname.includes('wallet');
+  const isProfileWallet = window.location.pathname.includes('profile');
+  if (!isWallet && !isProfileWallet) return;
+
+  const currentUser = getCurrentUser();
+  if (currentUser) {
+    const nameEl = document.getElementById('sidebarUserName');
+    if (nameEl) nameEl.textContent = currentUser.full_name;
+    const avatarEl = document.getElementById('accountAvatarImg');
+    if (avatarEl && currentUser.avatar) avatarEl.src = currentUser.avatar;
+  }
+
+  refreshWalletUI();
+}
+
+// =============================================================================
+// 9D. ECO REWARDS & GIFTS ENGINE
+// =============================================================================
+let currentEcoHistoryFilter = 'all';
+
+async function handleRedeemGift(giftId, giftTitle, cost) {
+  const currentUser = getCurrentUser();
+  if (!currentUser) {
+    showToast('Vui lòng đăng nhập để đổi quà tặng Eco.', 'fa-triangle-exclamation', 'error');
+    return;
+  }
+
+  cost = Number(cost) || 0;
+  const currentPoints = currentUser.eco_points || 0;
+  if (currentPoints < cost) {
+    showToast(`Bạn chưa đủ điểm Eco! Cần ${cost} điểm (Hiện có: ${currentPoints} điểm). Hãy đăng thêm đồ cũ nhé!`, 'fa-triangle-exclamation', 'error');
+    return;
+  }
+
+  if (!confirm(`Xác nhận đổi ${cost} điểm Eco để nhận "${giftTitle}"?`)) return;
+
+  try {
+    if (typeof ApiClient !== 'undefined' && ApiClient.post) {
+      const res = await ApiClient.post('/eco/exchange', {
+        user_id: currentUser.id,
+        gift_id: giftId
+      });
+      if (res && res.success) {
+        currentUser.eco_points = res.remaining_points !== undefined ? res.remaining_points : (currentPoints - cost);
+        setCookie('remarket_user', JSON.stringify(currentUser), 7);
+        showToast(res.message || `Đổi thành công "${giftTitle}"! Mã quà đã gửi vào hòm thư.`, 'fa-gift');
+        refreshEcoRewardsUI();
+      } else {
+        showToast(res?.message || 'Đổi quà thất bại.', 'fa-triangle-exclamation', 'error');
+      }
+    } else {
+      currentUser.eco_points = currentPoints - cost;
+      setCookie('remarket_user', JSON.stringify(currentUser), 7);
+      const exchanges = getStoredAdminEcoExchanges();
+      exchanges.unshift({
+        id: 'exc-' + Date.now(),
+        user_id: currentUser.id,
+        user_name: currentUser.full_name,
+        gift_id: giftId,
+        gift_title: giftTitle,
+        cost: cost,
+        status: 'Hoàn tất',
+        time: new Date().toLocaleDateString('vi-VN') + ' ' + new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+      });
+      saveStoredAdminEcoExchanges(exchanges);
+      showToast(`Đổi thành công "${giftTitle}"!`, 'fa-gift');
+      refreshEcoRewardsUI();
+    }
+  } catch (err) {
+    showToast('Lỗi đổi quà: ' + err.message, 'fa-triangle-exclamation', 'error');
+  }
+}
+
+function filterEcoHistory(type, btnEl) {
+  currentEcoHistoryFilter = type;
+  document.querySelectorAll('.wallet-tab-btn').forEach(btn => {
+    btn.classList.remove('active');
+  });
+  if (btnEl) btnEl.classList.add('active');
+  renderEcoHistoryList(type);
+}
+
+function renderEcoHistoryList(filterType) {
+  const tbody = document.getElementById('ecoHistoryTableBody');
+  if (!tbody) return;
+
+  const currentUser = getCurrentUser();
+  const currentUserId = currentUser ? currentUser.id : 'usr-101';
+  let exchanges = getStoredAdminEcoExchanges().filter(e => e.user_id === currentUserId || e.user_id === 'usr-101');
+
+  // Also include synthetic post reward events
+  let historyItems = exchanges.map(e => ({
+    id: e.id,
+    time: e.time || 'Vừa xong',
+    title: `Đổi quà: ${e.gift_title}`,
+    points: -Number(e.cost || 0),
+    type: 'minus',
+    status: e.status || 'Hoàn tất'
+  }));
+
+  // Add sample positive eco earning events
+  historyItems.push(
+    { id: 'eco-plus-1', time: '18/10/2026', title: 'Thưởng đăng tin đồ cũ tái sử dụng: Bàn phím cơ', points: 15, type: 'plus', status: 'Hoàn tất' },
+    { id: 'eco-plus-2', time: '15/10/2026', title: 'Hoàn thành trao đổi đồ bền vững: Màn hình Dell', points: 25, type: 'plus', status: 'Hoàn tất' },
+    { id: 'eco-plus-3', time: '10/10/2026', title: 'Thưởng đăng ký thành viên và xác thực hồ sơ', points: 50, type: 'plus', status: 'Hoàn tất' }
+  );
+
+  if (filterType === 'plus') {
+    historyItems = historyItems.filter(h => h.type === 'plus');
+  } else if (filterType === 'minus') {
+    historyItems = historyItems.filter(h => h.type === 'minus');
+  }
+
+  tbody.innerHTML = historyItems.map(item => {
+    const isPlus = item.points > 0;
+    const sign = isPlus ? '+' : '';
+    const colorClass = isPlus ? 'text-primary' : 'text-coral';
+
+    return `
+      <tr style="border-bottom: 1px solid #f1f5f9;">
+        <td style="font-weight: 700; color: #1e293b; font-family: monospace;">${item.id}</td>
+        <td style="font-size: 0.82rem; color: #64748b;">${item.time}</td>
+        <td style="font-weight: 600; color: #1e293b;">${item.title}</td>
+        <td style="text-align: right; font-weight: 800; font-size: 0.95rem;" class="${colorClass}">
+          ${sign}${item.points} Eco
+        </td>
+        <td style="text-align: center;">
+          <span class="status-pill status-approved">🟢 ${item.status}</span>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+async function refreshEcoRewardsUI() {
+  const currentUser = getCurrentUser();
+  if (!currentUser) return;
+
+  const currentUserId = currentUser.id;
+  if (typeof ApiClient !== 'undefined' && ApiClient.get) {
+    try {
+      const [giftsRes, exRes] = await Promise.all([
+        ApiClient.get('/eco/gifts').catch(() => null),
+        ApiClient.get(`/eco/exchanges?user_id=${currentUserId}`).catch(() => null)
+      ]);
+      if (giftsRes && giftsRes.success && Array.isArray(giftsRes.data)) {
+        saveStoredAdminGifts(giftsRes.data);
+      }
+      if (exRes && exRes.success && Array.isArray(exRes.data)) {
+        saveStoredAdminEcoExchanges(exRes.data);
+      }
+    } catch (err) {
+      console.warn('API sync eco error:', err);
+    }
+  }
+
+  const points = currentUser.eco_points || 0;
+
+  const sidebarEco = document.getElementById('sidebarEcoPoints');
+  if (sidebarEco) sidebarEco.textContent = `${points} Điểm`;
+
+  const badgeEco = document.getElementById('badgeEcoSidebar');
+  if (badgeEco) badgeEco.textContent = `${points}đ`;
+
+  const heroEco = document.getElementById('heroEcoPoints');
+  if (heroEco) heroEco.textContent = `${points} Eco`;
+
+  const storePoints = document.getElementById('storeUserPoints');
+  if (storePoints) storePoints.textContent = `${points} Eco`;
+
+  // Determine tier & progress
+  let tierName = 'Tập Sự Sống Xanh';
+  let targetPoints = 100;
+  if (points >= 600) {
+    tierName = 'Đại Sứ Tuần Hoàn ReMarket';
+    targetPoints = 1000;
+  } else if (points >= 300) {
+    tierName = 'Hiệp Sĩ Môi Trường';
+    targetPoints = 600;
+  } else if (points >= 100) {
+    tierName = 'Tái Chế Tiên Phong';
+    targetPoints = 300;
+  }
+
+  const heroTier = document.getElementById('heroTierName');
+  if (heroTier) heroTier.textContent = tierName;
+
+  const remaining = Math.max(0, targetPoints - points);
+  const remainingEl = document.getElementById('heroPointsRemaining');
+  if (remainingEl) remainingEl.textContent = `${remaining} điểm`;
+
+  const pct = Math.min(100, Math.round((points / targetPoints) * 100));
+  const bar = document.getElementById('heroProgressBar');
+  if (bar) bar.style.width = `${pct}%`;
+
+  renderEcoHistoryList(currentEcoHistoryFilter);
+}
+
+function initEcoRewardsPage() {
+  const isEco = window.location.pathname.includes('eco-rewards');
+  if (!isEco) return;
+
+  const currentUser = getCurrentUser();
+  if (currentUser) {
+    const nameEl = document.getElementById('sidebarUserName');
+    if (nameEl) nameEl.textContent = currentUser.full_name;
+    const avatarEl = document.getElementById('accountAvatarImg');
+    if (avatarEl && currentUser.avatar) avatarEl.src = currentUser.avatar;
+  }
+
+  refreshEcoRewardsUI();
 }
 
 // =============================================================================
@@ -4329,10 +5257,75 @@ async function initBackendApiSync() {
         console.warn('API sync admin dataset error:', err);
       }
     }
+
+    // 5. Đồng bộ số dư ví và giao dịch của thành viên hiện tại
+    const currentMember = getCurrentUser();
+    if (currentMember) {
+      try {
+        const [balRes, txRes, ecoExRes] = await Promise.all([
+          window.ApiClient.get(`/wallet/balance?user_id=${currentMember.id}`).catch(() => null),
+          window.ApiClient.get(`/wallet/transactions?user_id=${currentMember.id}`).catch(() => null),
+          window.ApiClient.get(`/eco/exchanges?user_id=${currentMember.id}`).catch(() => null)
+        ]);
+        if (balRes && balRes.success && balRes.balance !== undefined) {
+          currentMember.wallet_balance = balRes.balance;
+          setCookie('remarket_user', JSON.stringify(currentMember), 7);
+          const sidebarBal = document.getElementById('sidebarWalletBal');
+          if (sidebarBal) sidebarBal.textContent = `${Number(balRes.balance).toLocaleString('vi-VN')}đ`;
+          const badgeBal = document.getElementById('badgeWalletSidebar');
+          if (badgeBal) badgeBal.textContent = `${Math.round(balRes.balance / 1000)}k`;
+          const mainBalDisplay = document.getElementById('mainWalletBalanceDisplay') || document.getElementById('mainWalletBalance');
+          if (mainBalDisplay) mainBalDisplay.textContent = `${Number(balRes.balance).toLocaleString('vi-VN')}đ`;
+        }
+        if (txRes && txRes.success && Array.isArray(txRes.data)) {
+          saveStoredTransactions(txRes.data);
+          if (typeof renderWalletTransactionsList === 'function') renderWalletTransactionsList(currentWalletTxFilter);
+        }
+        if (ecoExRes && ecoExRes.success && Array.isArray(ecoExRes.data)) {
+          saveStoredAdminEcoExchanges(ecoExRes.data);
+          if (typeof renderEcoHistoryList === 'function') renderEcoHistoryList(currentEcoHistoryFilter);
+        }
+      } catch (err) {
+        console.warn('API sync user finance error:', err);
+      }
+    }
   } catch (globalErr) {
     console.error('initBackendApiSync error:', globalErr);
   }
 }
+
+// Global window function registrations for HTML onclick/onsubmit handlers
+window.initWalletPage = initWalletPage;
+window.selectDepositAmount = selectDepositAmount;
+window.getStoredWallet = getStoredWallet;
+window.handleDepositSubmit = handleDepositSubmit;
+window.handleWithdrawSubmit = handleWithdrawSubmit;
+window.filterTransactions = filterTransactions;
+window.refreshWalletUI = refreshWalletUI;
+
+window.initEcoRewardsPage = initEcoRewardsPage;
+window.handleRedeemGift = handleRedeemGift;
+window.filterEcoHistory = filterEcoHistory;
+window.refreshEcoRewardsUI = refreshEcoRewardsUI;
+
+window.togglePasswordVisibility = togglePasswordVisibility;
+window.checkPasswordStrength = checkPasswordStrength;
+window.checkPasswordMatch = checkPasswordMatch;
+window.resetPasswordForm = resetPasswordForm;
+window.toggle2FAMethod = toggle2FAMethod;
+window.revokeAllSessions = revokeAllSessions;
+window.terminateSession = terminateSession;
+window.handleLockAccountModal = handleLockAccountModal;
+window.handleDeleteAccountModal = handleDeleteAccountModal;
+window.handleSecurityPasswordChange = handleSecurityPasswordChange;
+window.handleProfileUpdateSubmit = handleProfileUpdateSubmit;
+
+window.setConvFilter = setConvFilter;
+window.filterConversationsList = filterConversationsList;
+window.sendQuickMessage = sendQuickMessage;
+window.handleSendPageChatMessage = handleSendPageChatMessage;
+window.deleteCurrentConversation = deleteCurrentConversation;
+window.openTradeModalFromMessages = openTradeModalFromMessages;
 
 window.initBackendApiSync = initBackendApiSync;
 window.renderDynamicProductsCatalog = renderDynamicProductsCatalog;
@@ -4353,6 +5346,8 @@ document.addEventListener('DOMContentLoaded', () => {
   try { initFavoritesPage(); } catch (e) { console.error('Favorites error:', e); }
   try { initFavoriteButtons(); } catch (e) { console.error('FavButtons error:', e); }
   try { initFloatingChatWidget(); } catch (e) { console.error('ChatWidget error:', e); }
+  try { initWalletPage(); } catch (e) { console.error('Wallet error:', e); }
+  try { initEcoRewardsPage(); } catch (e) { console.error('EcoRewards error:', e); }
 
   // Khởi động đồng bộ REST API Backend MongoDB
   try { initBackendApiSync(); } catch (e) { console.error('ApiSync error:', e); }

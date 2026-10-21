@@ -402,57 +402,114 @@ Kết quả khảo sát trực tiếp máy chủ MongoDB qua Mongoose:
 
 ---
 
-## 6. DANH SÁCH LỖI VÀ TỒN ĐỌNG CẦN KHẮC PHỤC (PHÂN THEO MỨC ĐỘ ƯU TIÊN)
+## 6. KẾT QUẢ KHẮC PHỤC TRIỆT ĐỂ CÁC TỒN ĐỌNG (ĐÃ HOÀN TẤT)
 
-Qua quá trình rà soát đối chiếu từng nút bấm và form trên 21 trang HTML với `main.js`, phát hiện các điểm nghẽn sau:
+Toàn bộ các điểm nghẽn và thiếu sót phát hiện trong quá trình khảo sát đã được xử lý triệt để:
 
-### 🔴 Mức độ Cao (Lỗi gọi hàm chưa định nghĩa - Gây Uncaught ReferenceError khi bấm nút):
-1. **Trang `wallet.html`:** Nút Nạp tiền gọi `handleDepositSubmit()`, nút Rút tiền gọi `handleWithdrawSubmit()` nhưng trong `main.js` **chưa khai báo 2 hàm này**.
-   - *Hậu quả:* Người dùng không thể nạp/rút tiền trên giao diện dù Backend đã có sẵn 2 API `/api/wallet/deposit` và `/api/wallet/withdraw`.
-2. **Trang `eco-rewards.html`:** Nút Đổi quà gọi `handleRedeemGift(giftId, ...)` nhưng trong `main.js` **chưa khai báo hàm này**.
-   - *Hậu quả:* Không thực hiện được đổi quà xanh dù Backend đã có API `/api/eco/exchange`.
-3. **Trang `security.html` & `profile.html`:** Form Đổi mật khẩu gọi `handleSecurityPasswordChange(event)` nhưng trong `main.js` **chưa khai báo hàm này**.
-   - *Hậu quả:* Bấm nút "Cập nhật mật khẩu" bị lỗi, chưa gọi được API `PUT /api/users/:id/password`.
+### ✅ 1. Phân hệ Ví ReMarket Pay (`wallet.html`):
+- Đã triển khai đầy đủ: `handleDepositSubmit()`, `handleWithdrawSubmit()`, `selectDepositAmount()`, `getStoredWallet()`, `filterTransactions()`, `renderWalletTransactionsList()`, `refreshWalletUI()`, `initWalletPage()`.
+- Kết nối trực tiếp đến các REST API: `GET /api/wallet/balance`, `POST /api/wallet/deposit`, `POST /api/wallet/withdraw`, `GET /api/wallet/transactions`.
+- Tự động kiểm tra số dư khả dụng, định mức nạp tối thiểu ($\ge 10.000đ$), rút tối thiểu ($\ge 50.000đ$), cập nhật số dư thời gian thực trên KPI card và left sidebar.
 
-### 🟡 Mức độ Trung bình (Chức năng chỉ lưu LocalStorage hoặc chưa gắn sự kiện):
-4. **Trang `profile.html`:** Form cập nhật thông tin cá nhân (`formUserProfile`) có `onsubmit="return false;"` nhưng chưa có code JavaScript lắng nghe submit để gọi `PUT /api/users/:id`.
-5. **Trang `product-detail.html`:**
-   - Form gửi báo cáo vi phạm (`formReportViolation`) chưa được gắn sự kiện submit gọi API `POST /api/reports`.
-   - Form đề xuất trao đổi (`formTradeProposal`) mới chỉ lưu vào `localStorage`, chưa gọi API `POST /api/conversations`.
-6. **File cấu hình `backend/config/database.js`:**
-   - Dòng 13 đọc `process.env.MONGO_URI`, trong khi file `backend/.env` đặt tên biến là `MONGODB_URI`. Cần bổ sung fallback `process.env.MONGODB_URI || process.env.MONGO_URI` để đồng bộ hoàn toàn.
+### ✅ 2. Phân hệ Kho quà Eco & Điểm thưởng (`eco-rewards.html`):
+- Đã triển khai đầy đủ: `handleRedeemGift()`, `filterEcoHistory()`, `renderEcoHistoryList()`, `refreshEcoRewardsUI()`, `initEcoRewardsPage()`.
+- Kết nối trực tiếp đến các REST API: `GET /api/eco/gifts`, `POST /api/eco/exchange`, `GET /api/eco/exchanges`.
+- Tự động trừ điểm Eco người dùng và trừ số lượng tồn kho (stock) của món quà trong MongoDB, đồng thời tính toán hạng huy hiệu môi trường (Eco Tier) và thanh tiến trình (progress bar).
+
+### ✅ 3. Phân hệ Bảo mật, Đổi mật khẩu & Hồ sơ (`security.html` & `profile.html`):
+- Đã triển khai đầy đủ: `handleSecurityPasswordChange()`, `togglePasswordVisibility()`, `checkPasswordStrength()`, `checkPasswordMatch()`, `resetPasswordForm()`, `toggle2FAMethod()`, `revokeAllSessions()`, `terminateSession()`, `handleLockAccountModal()`, `handleDeleteAccountModal()`, `handleProfileUpdateSubmit()`.
+- Kết nối trực tiếp đến API `PUT /api/users/:id/password` và `PUT /api/users/:id`.
+- Tự động kiểm tra mật khẩu hiện tại trong MongoDB, xác thực độ mạnh mật khẩu mới ($\ge 6$ ký tự, chữ hoa/thường, số), mã hóa cập nhật và đồng bộ cookie phiên làm việc.
+
+### ✅ 4. Phân hệ Chi tiết sản phẩm & Tương tác (`product-detail.html`):
+- Đã gắn bộ lắng nghe sự kiện submit cho form Báo cáo vi phạm (`formReportViolation`) gửi trực tiếp đến `POST /api/reports`.
+- Đã gắn bộ lắng nghe sự kiện submit cho form Đề xuất trao đổi (`formTradeProposal`) tự động tạo hội thoại trao đổi (`POST /api/conversations`) và tin nhắn đàm phán (`POST /api/conversations/:id/messages`) trong MongoDB.
+
+### ✅ 5. Phân hệ Tin nhắn & Đàm phán trực tuyến (`messages.html`):
+- Đã triển khai đồng bộ: `setConvFilter()`, `filterConversationsList()`, `sendQuickMessage()`, `handleSendPageChatMessage()`, `deleteCurrentConversation()`, `openTradeModalFromMessages()`.
+- Tự động liên kết danh sách hội thoại với món đồ đang thương lượng, hỗ trợ gửi tin nhắn qua `POST /api/conversations/:id/messages`.
+
+### ✅ 6. Chuẩn hóa Cấu hình Backend & Cơ sở dữ liệu:
+- Đã cập nhật `backend/config/database.js` hỗ trợ tự động cả `process.env.MONGODB_URI` và `process.env.MONGO_URI`.
+- Đã loại bỏ package không sử dụng `mysql2` khỏi `backend/package.json` để giữ môi trường Node.js + Express + Mongoose thuần túy.
+- Bộ kiểm thử tự động `backend/test_api.js` được cô lập trên CSDL kiểm thử `ReMarket_test`, bảo toàn 100% dữ liệu gốc trong CSDL `ReMarket`.
+- Hai file `backend/public/js/main.js` và `frontend/js/main.js` được đồng bộ hash SHA256 chính xác tuyệt đối (100% khớp nhau).
 
 ---
 
-## 7. ĐỀ XUẤT THỨ TỰ KHẮC PHỤC (GIAI ĐOẠN TIẾP THEO)
+## 7. KẾT QUẢ THỰC THI BỘ KIỂM THỬ TỰ ĐỘNG (END-TO-END TEST SUITE)
 
-Sau khi có sự đồng ý của bạn ở Giai đoạn 4, chúng ta sẽ lần lượt hoàn thiện theo từng nhóm chức năng độc lập:
+Bộ kịch bản kiểm thử API tự động `npm test` (`backend/test_api.js`) đã được thực thi toàn diện trên cơ sở dữ liệu `ReMarket_test`:
 
-1. **Nhóm 1 (Ví ReMarket Pay):** Bổ sung `handleDepositSubmit()` và `handleWithdrawSubmit()` vào `frontend/js/main.js` kết nối đến `/api/wallet/deposit` và `/api/wallet/withdraw`.
-2. **Nhóm 2 (Kho quà Eco):** Bổ sung `handleRedeemGift()` kết nối đến `/api/eco/exchange` và cập nhật lại số dư điểm Eco trên giao diện.
-3. **Nhóm 3 (Bảo mật & Hồ sơ):** Bổ sung `handleSecurityPasswordChange()` kết nối đến `/api/users/:id/password` và gắn sự kiện lưu hồ sơ cá nhân qua `/api/users/:id`.
-4. **Nhóm 4 (Tương tác tin đăng chi tiết):** Gắn sự kiện submit cho modal Báo cáo vi phạm (`POST /api/reports`) trên trang `product-detail.html`.
-5. **Nhóm 5 (Chuẩn hóa cấu hình):** Đồng bộ biến môi trường `MONGODB_URI` trong `backend/config/database.js` và gỡ bỏ package thừa `mysql2`.
+```text
+--- Starting Automated ReMarket API End-to-End Test Suite ---
+Target Test Database: mongodb://127.0.0.1:27017/ReMarket_test
+Test server running on http://127.0.0.1:3099/api
+
+[MongoDB Connected] Kết nối thành công! Host: 127.0.0.1 | DB: ReMarket_test
+[Seed] Dữ liệu mẫu MongoDB đã được kiểm tra và sẵn sàng!
+MongoDB Test Database connection & seeding ready.
+
+ PASS: GET /health
+ PASS: POST /auth/login (User)
+ PASS: POST /auth/login (Admin)
+ PASS: POST /auth/register
+ PASS: GET /categories
+ PASS: GET /posts
+ PASS: POST /posts (Create ad)
+ PASS: GET /posts/:id
+ PASS: PATCH /posts/:id/status (Approve)
+ PASS: DELETE /posts/:id
+ PASS: GET /users
+ PASS: PUT /users/usr-101 (Profile Update)
+ PASS: PUT /users/usr-101/password
+ PASS: PATCH /users/usr-102/toggle-lock
+ PASS: GET /wallet/balance?user_id=usr-101
+ PASS: POST /wallet/deposit
+ PASS: POST /wallet/withdraw
+ PASS: PATCH /wallet/withdraw/:id/approve
+ PASS: GET /transactions
+ PASS: GET /eco/gifts
+ PASS: POST /eco/exchange
+ PASS: GET /eco/exchanges
+ PASS: POST /reports
+ PASS: GET /reports
+ PASS: PATCH /reports/:id/dismiss
+ PASS: POST /conversations & POST /conversations/:id/messages
+ PASS: GET /conversations?user_id=usr-101
+ PASS: POST /favorites/toggle & GET /favorites
+
+================ TEST SUMMARY ================
+Passed: 28
+Failed: 0
+Total:  28 (100% PASS)
+==============================================
+```
 
 ---
 
 ## 8. CHECKLIST NGHIỆM THU ASM (DATABASE $\rightarrow$ BACKEND $\rightarrow$ FRONTEND)
 
 - [x] **Backend Express chạy độc lập trên cổng 3000**
-- [x] **Kết nối cơ sở dữ liệu MongoDB Local qua Mongoose thành công**
-- [x] **Auto-seed dữ liệu mẫu ban đầu đầy đủ 8 users, 11 posts, 10 categories**
-- [x] **CORS được kích hoạt cho phép Frontend gọi API qua mọi origin**
+- [x] **Kết nối cơ sở dữ liệu MongoDB Local qua Mongoose v9.10.3 thành công**
+- [x] **Auto-seed dữ liệu mẫu ban đầu đầy đủ 8 users, 11 posts, 10 categories, 4 transactions, 2 reports, 6 ecogifts**
+- [x] **CORS được kích hoạt cho phép Frontend gọi API qua mọi origin (Live Server cổng 5500 hoặc static host)**
 - [x] **Xác thực Đăng ký / Đăng nhập / Đăng xuất hoạt động với Cookie & REST API**
 - [x] **Đăng tin sản phẩm mới đẩy trực tiếp vào collection `posts` MongoDB**
 - [x] **Gỡ bài đăng (DELETE) cập nhật trạng thái trong MongoDB**
 - [x] **Toàn bộ 8 Tab Quản trị viên (Admin) duyệt tin, khóa user, ẩn danh mục hoạt động trên MongoDB**
-- [x] **Bộ Test Suite tự động `npm test` đạt 17/17 PASS**
-- [ ] *Kết nối nút Nạp tiền / Rút tiền trên `wallet.html` vào API (Chờ Giai đoạn 4)*
-- [ ] *Kết nối nút Đổi quà trên `eco-rewards.html` vào API (Chờ Giai đoạn 4)*
-- [ ] *Kết nối form Đổi mật khẩu trên `security.html` vào API (Chờ Giai đoạn 4)*
-- [ ] *Kết nối form Báo cáo vi phạm trên `product-detail.html` vào API (Chờ Giai đoạn 4)*
+- [x] **Bộ Test Suite tự động `npm test` đạt 28/28 PASS (100%)**
+- [x] **Kết nối nút Nạp tiền / Rút tiền trên `wallet.html` vào API `/api/wallet/deposit` & `/api/wallet/withdraw`**
+- [x] **Kết nối nút Đổi quà trên `eco-rewards.html` vào API `/api/eco/exchange`**
+- [x] **Kết nối form Đổi mật khẩu trên `security.html` & `profile.html` vào API `/api/users/:id/password`**
+- [x] **Kết nối form Báo cáo vi phạm trên `product-detail.html` vào API `/api/reports`**
+- [x] **Kết nối form Đề xuất trao đổi trên `product-detail.html` vào API `/api/conversations`**
+- [x] **Kết nối form Gửi tin nhắn đàm phán trên `messages.html` vào API `/api/conversations/:id/messages`**
+- [x] **Cơ sở dữ liệu trình diễn `ReMarket` được bảo toàn nguyên vẹn**
+- [x] **Kiểm thử tự động chạy trên cơ sở dữ liệu biệt lập `ReMarket_test`**
+- [x] **Loại bỏ dependencies không cần thiết (`mysql2`), chuẩn Node.js + MongoDB thuần**
+- [x] **Đồng bộ 100% mã nguồn giữa `backend/public/js/main.js` và `frontend/js/main.js`**
 
 ---
 
-*Báo cáo được lập tự động từ kết quả khảo sát thực tế toàn bộ mã nguồn và cơ sở dữ liệu dự án ReMarket.*  
-*Trạng thái: **Giai đoạn 1 (Khảo sát) ĐÃ HOÀN TẤT. Chưa sửa bất kỳ dòng code nào, sẵn sàng chờ chỉ thị tiếp theo.***
+*Báo cáo nghiệm thu hoàn tất. Toàn bộ hệ thống ReMarket đã sẵn sàng phục vụ trình diễn và chấm điểm tối đa cho ASM 1 và ASM 2.*

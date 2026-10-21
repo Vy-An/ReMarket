@@ -19,7 +19,8 @@ exports.getConversations = async (req, res) => {
 
 exports.getOrCreateConversation = async (req, res) => {
   try {
-    const { post_id, buyer_id } = req.body;
+    const post_id = req.body.post_id;
+    const buyer_id = req.body.buyer_id || req.body.user1_id;
     if (!post_id || !buyer_id) {
       return res.status(400).json({ success: false, message: 'Thiếu mã bài đăng hoặc mã người mua.' });
     }
@@ -44,13 +45,13 @@ exports.getOrCreateConversation = async (req, res) => {
       post_image: post.image,
       post_price: post.price,
       buyer_id: buyer ? (buyer.id || buyer._id.toString()) : buyer_id,
-      buyer_name: buyer ? buyer.full_name : 'Người mua',
+      buyer_name: buyer ? buyer.full_name : (req.body.user1_name || 'Người mua'),
       seller_id: post.seller_id,
       seller_name: post.seller_name,
       messages: [
         {
           sender_id: buyer_id,
-          sender_name: buyer ? buyer.full_name : 'Người mua',
+          sender_name: buyer ? buyer.full_name : (req.body.user1_name || 'Người mua'),
           content: `Xin chào! Tôi quan tâm đến sản phẩm "${post.title}" của bạn.`,
           time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
         }
@@ -66,9 +67,10 @@ exports.getOrCreateConversation = async (req, res) => {
 exports.sendMessage = async (req, res) => {
   try {
     const { id } = req.params;
-    const { sender_id, sender_name, content } = req.body;
+    const { sender_id, sender_name } = req.body;
+    const messageContent = req.body.content || req.body.text;
 
-    if (!content || !content.trim()) {
+    if (!messageContent || !messageContent.trim()) {
       return res.status(400).json({ success: false, message: 'Nội dung tin nhắn không được rỗng.' });
     }
 
@@ -80,7 +82,7 @@ exports.sendMessage = async (req, res) => {
     const newMsg = {
       sender_id,
       sender_name: sender_name || 'Thành viên',
-      content: content.trim(),
+      content: messageContent.trim(),
       time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
     };
 

@@ -46,7 +46,7 @@ Tài liệu này hướng dẫn cách chạy độc lập cả **Backend Node.js
    ```bash
    npm test
    ```
-   Lệnh này sẽ tự động chạy 17 ca kiểm thử End-to-End từ đăng ký, đăng nhập, CRUD tin đăng, duyệt tin đến khóa user và kiểm tra kết quả ngay trong terminal.
+   Lệnh này sẽ tự động chạy toàn bộ **28 ca kiểm thử End-to-End** trên cơ sở dữ liệu kiểm thử biệt lập `ReMarket_test` (bảo toàn 100% dữ liệu trình diễn trong `ReMarket`), kiểm tra từ đăng ký, đăng nhập, nạp/rút tiền ví, đổi quà Eco, tạo hội thoại chat, báo cáo vi phạm đến kiểm duyệt bài đăng và khóa tài khoản Admin.
 
 ---
 
