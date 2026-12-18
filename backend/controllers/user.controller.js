@@ -1,4 +1,6 @@
 const User = require('../models/User');
+const { buildIdQuery, escapeRegex, toPublicUser, toPrivateUser } = require('../utils/response');
+const { hashPassword, verifyPassword } = require('../utils/password');
 
 exports.getAllUsers = async (req, res) => {
   try {
@@ -6,7 +8,7 @@ exports.getAllUsers = async (req, res) => {
     const filter = {};
     if (role && role !== 'all') filter.role = role;
     if (search) {
-      const regex = new RegExp(search.trim(), 'i');
+      const regex = new RegExp(escapeRegex(search.trim()), 'i');
       filter.$or = [
         { full_name: regex },
         { email: regex },
@@ -16,25 +18,7 @@ exports.getAllUsers = async (req, res) => {
     }
 
     const users = await User.find(filter).sort({ createdAt: -1 });
-    const safeUsers = users.map(u => ({
-      id: u.id || u._id.toString(),
-      _id: u._id,
-      full_name: u.full_name || u.name || u.username,
-      email: u.email,
-      phone: u.phone,
-      address: u.address,
-      avatar: u.avatar_url,
-      avatar_url: u.avatar_url,
-      role: u.role,
-      wallet_balance: u.wallet_balance || 0,
-      eco_points: u.eco_points || 0,
-      badge: u.badge,
-      is_verified: u.is_verified,
-      is_locked: u.is_locked,
-      created_at: u.createdAt ? new Date(u.createdAt).toLocaleDateString('vi-VN') : '01/08/2026'
-    }));
-
-    return res.json({ success: true, data: safeUsers });
+    return res.json({ success: true, data: users.map(toPrivateUser) });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
@@ -43,29 +27,17 @@ exports.getAllUsers = async (req, res) => {
 exports.getUserById = async (req, res) => {
   try {
     const { id } = req.params;
-    const u = await User.findOne({ $or: [{ id: id }, { _id: (id.match(/^[0-9a-fA-F]{24}$/) ? id : null) }] });
+    const u = await User.findOne(buildIdQuery(id));
     if (!u) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy người dùng.' });
     }
 
+    const userId = u.id || u._id.toString();
+    const isSelfOrAdmin = req.user && (req.user.id === userId || req.user.role === 'admin');
+
     return res.json({
       success: true,
-      data: {
-        id: u.id || u._id.toString(),
-        _id: u._id,
-        full_name: u.full_name || u.name || u.username,
-        email: u.email,
-        phone: u.phone,
-        address: u.address,
-        avatar: u.avatar_url,
-        avatar_url: u.avatar_url,
-        role: u.role,
-        wallet_balance: u.wallet_balance || 0,
-        eco_points: u.eco_points || 0,
-        badge: u.badge,
-        is_verified: u.is_verified,
-        is_locked: u.is_locked
-      }
+      data: isSelfOrAdmin ? toPrivateUser(u) : toPublicUser(u)
     });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -75,37 +47,31 @@ exports.getUserById = async (req, res) => {
 exports.updateUser = async (req, res) => {
   try {
     const { id } = req.params;
-    const { full_name, phone, address, avatar_url } = req.body;
-
-    const u = await User.findOneAndUpdate(
-      { $or: [{ id: id }, { _id: (id.match(/^[0-9a-fA-F]{24}$/) ? id : null) }] },
-      { $set: { full_name, phone, address, avatar_url } },
-      { returnDocument: 'after' }
-    );
-
-    if (!u) {
+    const target = await User.findOne(buildIdQuery(id));
+    if (!target) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy người dùng để cập nhật.' });
     }
 
-    const safeUser = {
-      id: u.id || u._id.toString(),
-      _id: u._id,
-      full_name: u.full_name,
-      email: u.email,
-      phone: u.phone,
-      address: u.address,
-      avatar: u.avatar_url,
-      avatar_url: u.avatar_url,
-      role: u.role,
-      wallet_balance: u.wallet_balance,
-      eco_points: u.eco_points,
-      badge: u.badge
-    };
+    const targetId = target.id || target._id.toString();
+    if (req.user.id !== targetId && req.user.role !== 'admin') {
+      return res.status(403).json({ success: false, message: 'Bạn không có quyền chỉnh sửa hồ sơ người khác.' });
+    }
 
-    // Cập nhật cookie
-    res.cookie('remarket_user', JSON.stringify(safeUser), { maxAge: 7 * 24 * 60 * 60 * 1000, httpOnly: false });
+    const updates = {};
+    const allowedFields = ['full_name', 'phone', 'address', 'area', 'bio', 'avatar_url'];
+    for (const key of allowedFields) {
+      if (req.body[key] !== undefined) {
+        updates[key] = typeof req.body[key] === 'string' ? req.body[key].trim() : req.body[key];
+      }
+    }
 
-    return res.json({ success: true, message: 'Cập nhật hồ sơ thành công!', data: safeUser });
+    const u = await User.findOneAndUpdate(
+      buildIdQuery(id),
+      { $set: updates },
+      { returnDocument: 'after' }
+    );
+
+    return res.json({ success: true, message: 'Cập nhật hồ sơ thành công!', data: toPrivateUser(u) });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
@@ -116,22 +82,26 @@ exports.changePassword = async (req, res) => {
     const { id } = req.params;
     const { current_password, new_password } = req.body;
 
-    if (!new_password || new_password.length < 6) {
-      return res.status(400).json({ success: false, message: 'Mật khẩu mới phải có ít nhất 6 ký tự.' });
+    if (!current_password || !new_password || String(new_password).length < 6) {
+      return res.status(400).json({ success: false, message: 'Vui lòng nhập mật khẩu hiện tại và mật khẩu mới (tối thiểu 6 ký tự).' });
     }
 
-    const u = await User.findOne({ $or: [{ id: id }, { _id: (id.match(/^[0-9a-fA-F]{24}$/) ? id : null) }] });
+    const u = await User.findOne(buildIdQuery(id));
     if (!u) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy người dùng.' });
     }
 
-    const isMatch = (u.password_hash === current_password) || (u.password === current_password);
+    const targetId = u.id || u._id.toString();
+    if (req.user.id !== targetId && req.user.role !== 'admin') {
+      return res.status(403).json({ success: false, message: 'Bạn không có quyền đổi mật khẩu tài khoản khác.' });
+    }
+
+    const isMatch = verifyPassword(String(current_password), u.password_hash);
     if (!isMatch) {
       return res.status(400).json({ success: false, message: 'Mật khẩu hiện tại không chính xác.' });
     }
 
-    u.password_hash = new_password;
-    if (u.password) u.password = new_password;
+    u.password_hash = hashPassword(new_password);
     await u.save();
 
     return res.json({ success: true, message: 'Đổi mật khẩu thành công! Hãy đăng nhập lại bằng mật khẩu mới.' });
@@ -143,13 +113,13 @@ exports.changePassword = async (req, res) => {
 exports.toggleLock = async (req, res) => {
   try {
     const { id } = req.params;
-    const u = await User.findOne({ $or: [{ id: id }, { _id: (id.match(/^[0-9a-fA-F]{24}$/) ? id : null) }] });
+    const u = await User.findOne(buildIdQuery(id));
     if (!u) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy người dùng.' });
     }
 
     if (u.role === 'admin' || u.id === 'usr-admin') {
-      return res.status(403).json({ success: false, message: '⛔ BẢO VỆ AN TOÀN: Không thể khóa tài khoản Quản Trị Viên (Root Admin)!' });
+      return res.status(403).json({ success: false, message: 'Không thể khóa tài khoản Quản Trị Viên.' });
     }
 
     u.is_locked = !u.is_locked;

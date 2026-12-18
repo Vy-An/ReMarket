@@ -1,10 +1,16 @@
 const Post = require('../models/Post');
 const User = require('../models/User');
 const Category = require('../models/Category');
+const {
+  buildIdQuery,
+  escapeRegex,
+  toPublicPost,
+  deriveConditionGrade
+} = require('../utils/response');
 
 exports.getAllPosts = async (req, res) => {
   try {
-    const { category, search, trade_type, status, seller_id, is_vip, limit, page } = req.query;
+    const { category, search, trade_type, status, seller_id, area, condition_grade, limit, page } = req.query;
     const filter = {};
 
     if (category && category !== 'all') {
@@ -19,29 +25,46 @@ exports.getAllPosts = async (req, res) => {
       filter.seller_id = seller_id;
     }
 
-    if (is_vip === 'true') {
-      filter.is_vip = true;
+    if (area && area !== 'all') {
+      const areaRegex = new RegExp(escapeRegex(area.trim()), 'i');
+      filter.$and = filter.$and || [];
+      filter.$and.push({ $or: [{ area: areaRegex }, { location: areaRegex }] });
     }
 
+    if (condition_grade && condition_grade !== 'all') {
+      filter.condition_grade = condition_grade;
+    }
+
+    // Khách công khai mặc định chỉ xem tin đang hiển thị; admin/chủ tin xem được trạng thái khác
     if (status && status !== 'all') {
-      filter.status = status;
+      const canSeePrivateStatus = req.user && (req.user.role === 'admin' || (seller_id && seller_id === req.user.id));
+      filter.status = canSeePrivateStatus ? status : 'active';
+    } else if (!req.user || req.user.role !== 'admin') {
+      if (!seller_id || !req.user || seller_id !== req.user.id) {
+        filter.status = 'active';
+      }
     }
 
     if (search) {
-      const regex = new RegExp(search.trim(), 'i');
-      filter.$or = [
-        { title: regex },
-        { description: regex },
-        { seller_name: regex },
-        { id: regex }
-      ];
+      const regex = new RegExp(escapeRegex(search.trim()), 'i');
+      filter.$and = filter.$and || [];
+      filter.$and.push({
+        $or: [
+          { title: regex },
+          { description: regex },
+          { seller_name: regex },
+          { area: regex },
+          { location: regex },
+          { id: regex }
+        ]
+      });
     }
 
-    let query = Post.find(filter).sort({ is_vip: -1, createdAt: -1 });
+    let query = Post.find(filter).sort({ createdAt: -1 });
 
     if (limit) {
-      const lim = parseInt(limit, 10);
-      const p = parseInt(page, 10) || 1;
+      const lim = Math.min(Math.max(parseInt(limit, 10) || 20, 1), 100);
+      const p = Math.max(parseInt(page, 10) || 1, 1);
       query = query.skip((p - 1) * lim).limit(lim);
     }
 
@@ -50,7 +73,7 @@ exports.getAllPosts = async (req, res) => {
 
     return res.json({
       success: true,
-      data: posts,
+      data: posts.map(toPublicPost),
       total,
       count: posts.length
     });
@@ -62,17 +85,16 @@ exports.getAllPosts = async (req, res) => {
 exports.getPostById = async (req, res) => {
   try {
     const { id } = req.params;
-    let post = await Post.findOne({ $or: [{ id: id }, { _id: (id.match(/^[0-9a-fA-F]{24}$/) ? id : null) }] });
+    const post = await Post.findOne(buildIdQuery(id));
 
     if (!post) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy tin đăng.' });
     }
 
-    // Tăng lượt xem
     post.views = (post.views || 0) + 1;
     await post.save();
 
-    return res.json({ success: true, data: post });
+    return res.json({ success: true, data: toPublicPost(post) });
   } catch (err) {
     return res.status(500).json({ success: false, message: 'Lỗi tải chi tiết tin: ' + err.message });
   }
@@ -81,84 +103,90 @@ exports.getPostById = async (req, res) => {
 exports.createPost = async (req, res) => {
   try {
     const {
-      seller_id,
-      seller_name,
-      seller_phone,
-      seller_avatar,
-      seller_address,
       title,
       category,
       category_name,
       trade_type,
       price,
+      reference_price,
       original_price,
       trade_wish,
       condition,
+      condition_grade,
+      condition_note,
+      area,
       location,
+      meetup_spots,
+      quantity,
       description,
       image,
-      images,
-      package_id,
-      package_name,
-      duration,
-      is_vip
+      images
     } = req.body;
 
-    if (!title) {
-      return res.status(400).json({ success: false, message: 'Tiêu đề tin đăng không được để trống.' });
+    // Lấy danh tính chủ tin trực tiếp từ JWT token (chống giả mạo seller_id)
+    const user = await User.findOne(buildIdQuery(req.user.id));
+    if (!user) {
+      return res.status(401).json({ success: false, message: 'Không tìm thấy tài khoản người đăng.' });
     }
 
-    // Tìm hạn mức CO2 của danh mục
     let co2Val = 5;
+    let resolvedCategoryName = category_name || 'Đồ điện tử';
     if (category) {
       const cat = await Category.findOne({ slug: category });
-      if (cat && cat.co2_quota) co2Val = cat.co2_quota;
+      if (cat) {
+        if (cat.co2_quota) co2Val = cat.co2_quota;
+        if (!category_name && cat.name) resolvedCategoryName = cat.name;
+      }
     }
+
+    const effectiveTradeType = trade_type || 'give';
+    const numericPrice = effectiveTradeType === 'sell' ? Math.max(0, Number(reference_price ?? price) || 0) : 0;
+    const resolvedArea = (area || location || user.area || 'TP. Hồ Chí Minh').trim();
+    const spots = Array.isArray(meetup_spots)
+      ? meetup_spots.map((s) => String(s).trim()).filter(Boolean).slice(0, 5)
+      : [];
 
     const newId = 'post-' + Date.now();
     const newPost = await Post.create({
       id: newId,
-      seller_id: seller_id || 'usr-101',
-      seller_name: seller_name || 'Thành viên ReMarket',
-      seller_phone: seller_phone || '',
-      seller_avatar: seller_avatar || 'images/avatar1.jpg',
-      seller_address: seller_address || 'TP. Hồ Chí Minh',
+      seller_id: user.id || user._id.toString(),
+      seller_name: user.full_name || 'Thành viên ReMarket',
+      seller_avatar: user.avatar_url || 'images/avatar1.jpg',
+      seller_phone: '', // Không lưu/công khai SĐT trên tin đăng
+      seller_address: '', // Không lưu/công khai địa chỉ nhà riêng trên tin đăng
       title: title.trim(),
       category: category || 'do-dien-tu',
-      category_name: category_name || 'Đồ điện tử',
-      trade_type: trade_type || 'sell',
-      price: Number(price) || 0,
-      original_price: Number(original_price) || 0,
-      trade_wish: trade_wish || '',
-      condition: condition || 'Đã sử dụng',
-      location: location || 'TP. Hồ Chí Minh',
-      description: description || '',
+      category_name: resolvedCategoryName,
+      trade_type: effectiveTradeType,
+      price: numericPrice,
+      reference_price: numericPrice,
+      original_price: Math.max(0, Number(original_price) || 0),
+      trade_wish: effectiveTradeType === 'trade' ? String(trade_wish || '').trim() : '',
+      condition: condition || 'Còn dùng tốt',
+      condition_grade: deriveConditionGrade(condition, condition_grade),
+      condition_note: String(condition_note || '').trim(),
+      area: resolvedArea,
+      location: resolvedArea,
+      meetup_spots: spots,
+      quantity: Math.max(1, parseInt(quantity, 10) || 1),
+      description: String(description || '').trim(),
       image: image || 'images/iphone.jpg',
-      images: images && images.length ? images : [image || 'images/iphone.jpg'],
-      package_id: package_id || 'pkg-standard',
-      package_name: package_name || (is_vip ? 'VIP GOLD' : 'Tiêu chuẩn'),
-      duration: Number(duration) || 30,
-      is_vip: Boolean(is_vip),
-      vip_badge: is_vip ? 'VIP GOLD' : '',
-      status: 'active', // Trực tiếp hiển thị trên sàn
+      images: Array.isArray(images) && images.length ? images : [image || 'images/iphone.jpg'],
+      is_vip: false,
+      vip_badge: '',
+      status: 'active',
       views: 1,
       likes: 0,
       co2_saved: co2Val,
       created_at: new Date().toLocaleDateString('vi-VN')
     });
 
-    // Cộng điểm Eco thưởng cho người đăng tin (+10 điểm)
-    if (seller_id) {
-      await User.findOneAndUpdate(
-        { $or: [{ id: seller_id }, { _id: (seller_id.match(/^[0-9a-fA-F]{24}$/) ? seller_id : null) }] },
-        { $inc: { eco_points: 10 } }
-      );
-    }
+    await User.findOneAndUpdate(buildIdQuery(user.id || user._id.toString()), { $inc: { eco_points: 10 } });
 
     return res.status(201).json({
       success: true,
-      message: 'Đăng tin thành công! Tin của bạn đã hiển thị trên sàn ReMarket (+10 Điểm Eco)',
-      data: newPost
+      message: 'Đăng tin thành công! Tin đã sẵn sàng để trao đổi / gặp trực tiếp (+10 Điểm Eco).',
+      data: toPublicPost(newPost)
     });
   } catch (err) {
     return res.status(500).json({ success: false, message: 'Lỗi đăng tin: ' + err.message });
@@ -168,17 +196,64 @@ exports.createPost = async (req, res) => {
 exports.updatePost = async (req, res) => {
   try {
     const { id } = req.params;
-    const post = await Post.findOneAndUpdate(
-      { $or: [{ id: id }, { _id: (id.match(/^[0-9a-fA-F]{24}$/) ? id : null) }] },
-      { $set: req.body },
-      { returnDocument: 'after' }
-    );
-
+    const post = await Post.findOne(buildIdQuery(id));
     if (!post) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy tin đăng để cập nhật.' });
     }
 
-    return res.json({ success: true, message: 'Cập nhật tin đăng thành công.', data: post });
+    const isOwner = post.seller_id === req.user.id;
+    const isAdmin = req.user.role === 'admin';
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({ success: false, message: 'Bạn không có quyền chỉnh sửa tin đăng của người khác.' });
+    }
+
+    // Whitelist tường minh (chống mass assignment)
+    const allowedFields = [
+      'title',
+      'category',
+      'category_name',
+      'trade_type',
+      'price',
+      'reference_price',
+      'original_price',
+      'trade_wish',
+      'condition',
+      'condition_grade',
+      'condition_note',
+      'area',
+      'location',
+      'meetup_spots',
+      'quantity',
+      'description',
+      'image',
+      'images'
+    ];
+
+    const updates = {};
+    for (const key of allowedFields) {
+      if (req.body[key] !== undefined) {
+        updates[key] = req.body[key];
+      }
+    }
+
+    if (updates.trade_type === 'give' || updates.trade_type === 'trade') {
+      updates.price = 0;
+      updates.reference_price = 0;
+    } else if (updates.reference_price !== undefined) {
+      updates.price = Math.max(0, Number(updates.reference_price) || 0);
+      updates.reference_price = updates.price;
+    }
+
+    if (updates.area) updates.location = updates.area;
+    if (updates.location && !updates.area) updates.area = updates.location;
+
+    const updated = await Post.findOneAndUpdate(
+      buildIdQuery(id),
+      { $set: updates },
+      { returnDocument: 'after' }
+    );
+
+    return res.json({ success: true, message: 'Cập nhật tin đăng thành công.', data: toPublicPost(updated) });
   } catch (err) {
     return res.status(500).json({ success: false, message: 'Lỗi cập nhật: ' + err.message });
   }
@@ -189,27 +264,38 @@ exports.updatePostStatus = async (req, res) => {
     const { id } = req.params;
     const { status, reject_reason } = req.body;
 
-    const validStatuses = ['active', 'pending', 'rejected', 'hidden', 'sold'];
+    const validStatuses = ['active', 'pending', 'rejected', 'hidden', 'sold', 'reserved', 'exchanged'];
     if (!validStatuses.includes(status)) {
       return res.status(400).json({ success: false, message: 'Trạng thái tin đăng không hợp lệ.' });
     }
 
+    const existing = await Post.findOne(buildIdQuery(id));
+    if (!existing) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy tin đăng.' });
+    }
+
+    const isOwner = existing.seller_id === req.user.id;
+    const isAdmin = req.user.role === 'admin';
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({ success: false, message: 'Bạn không có quyền đổi trạng thái tin đăng này.' });
+    }
+
+    if (status === 'rejected' && !isAdmin) {
+      return res.status(403).json({ success: false, message: 'Chỉ quản trị viên mới có quyền từ chối tin đăng.' });
+    }
+
     const updateData = { status };
-    if (reject_reason !== undefined) {
+    if (isAdmin && reject_reason !== undefined) {
       updateData.reject_reason = reject_reason;
     }
 
     const post = await Post.findOneAndUpdate(
-      { $or: [{ id: id }, { _id: (id.match(/^[0-9a-fA-F]{24}$/) ? id : null) }] },
+      buildIdQuery(id),
       { $set: updateData },
       { returnDocument: 'after' }
     );
 
-    if (!post) {
-      return res.status(404).json({ success: false, message: 'Không tìm thấy tin đăng.' });
-    }
-
-    return res.json({ success: true, message: `Đã cập nhật trạng thái tin thành: ${status}`, data: post });
+    return res.json({ success: true, message: `Đã cập nhật trạng thái tin thành: ${status}`, data: toPublicPost(post) });
   } catch (err) {
     return res.status(500).json({ success: false, message: 'Lỗi cập nhật trạng thái: ' + err.message });
   }
@@ -218,16 +304,22 @@ exports.updatePostStatus = async (req, res) => {
 exports.deletePost = async (req, res) => {
   try {
     const { id } = req.params;
-    // Chuyển sang hidden hoặc xóa vĩnh viễn
-    const post = await Post.findOneAndUpdate(
-      { $or: [{ id: id }, { _id: (id.match(/^[0-9a-fA-F]{24}$/) ? id : null) }] },
+    const existing = await Post.findOne(buildIdQuery(id));
+    if (!existing) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy tin đăng.' });
+    }
+
+    const isOwner = existing.seller_id === req.user.id;
+    const isAdmin = req.user.role === 'admin';
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({ success: false, message: 'Bạn không có quyền gỡ tin đăng của người khác.' });
+    }
+
+    await Post.findOneAndUpdate(
+      buildIdQuery(id),
       { $set: { status: 'hidden' } },
       { returnDocument: 'after' }
     );
-
-    if (!post) {
-      return res.status(404).json({ success: false, message: 'Không tìm thấy tin đăng.' });
-    }
 
     return res.json({ success: true, message: 'Đã tạm gỡ tin đăng khỏi sàn.' });
   } catch (err) {

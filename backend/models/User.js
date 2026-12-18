@@ -47,6 +47,17 @@ const UserSchema = new mongoose.Schema(
       trim: true,
       default: 'Chưa cập nhật'
     },
+    area: {
+      type: String,
+      trim: true,
+      default: ''
+    },
+    bio: {
+      type: String,
+      trim: true,
+      maxlength: [300, 'Giới thiệu không được vượt quá 300 ký tự.'],
+      default: ''
+    },
     avatar_url: {
       type: String,
       default: 'images/avatar1.jpg'
@@ -55,6 +66,22 @@ const UserSchema = new mongoose.Schema(
       type: Number,
       default: 0,
       min: [0, 'Số dư ví không thể là số âm.']
+    },
+    trust_score: {
+      type: Number,
+      default: 5.0,
+      min: 0,
+      max: 5
+    },
+    completed_exchanges: {
+      type: Number,
+      default: 0,
+      min: 0
+    },
+    no_show_count: {
+      type: Number,
+      default: 0,
+      min: 0
     },
     role: {
       type: String,

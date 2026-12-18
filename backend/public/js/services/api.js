@@ -14,9 +14,42 @@
      * Lấy URL đầy đủ dựa trên endpoint
      */
     buildUrl(endpoint, params) {
-      const baseUrl = (window.APP_CONFIG && window.APP_CONFIG.API_BASE_URL) || 'http://localhost:3000/api';
-      const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-      let fullUrl = `${baseUrl.replace(/\/+$/, '')}${cleanEndpoint}`;
+      if (typeof endpoint === 'string' && (endpoint.startsWith('http://') || endpoint.startsWith('https://'))) {
+        let fullUrl = endpoint.replace(/\/api\/api\//g, '/api/');
+        if (params && typeof params === 'object') {
+          const queryParams = new URLSearchParams();
+          Object.entries(params).forEach(([key, val]) => {
+            if (val !== undefined && val !== null && val !== '') {
+              queryParams.append(key, String(val));
+            }
+          });
+          const qs = queryParams.toString();
+          if (qs) {
+            fullUrl += (fullUrl.includes('?') ? '&' : '?') + qs;
+          }
+        }
+        return fullUrl;
+      }
+
+      let baseUrl = (window.APP_CONFIG && window.APP_CONFIG.API_BASE_URL) || 'http://localhost:3000/api';
+      baseUrl = baseUrl.replace(/\/+$/, '');
+
+      // Chuẩn hóa endpoint bắt đầu bằng /
+      let cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+
+      // Xử lý chống trùng lặp /api (ví dụ: baseUrl = ".../api" và endpoint = "/api/posts")
+      if (baseUrl.endsWith('/api') && cleanEndpoint.startsWith('/api/')) {
+        cleanEndpoint = cleanEndpoint.substring(4);
+      } else if (baseUrl.endsWith('/api') && cleanEndpoint === '/api') {
+        cleanEndpoint = '';
+      }
+
+      // Đảm bảo luôn có tiền tố /api nếu baseUrl chưa có và endpoint chưa có
+      if (!baseUrl.endsWith('/api') && !cleanEndpoint.startsWith('/api/') && cleanEndpoint !== '/api') {
+        cleanEndpoint = `/api${cleanEndpoint}`;
+      }
+
+      let fullUrl = `${baseUrl}${cleanEndpoint}`;
 
       if (params && typeof params === 'object') {
         const queryParams = new URLSearchParams();
@@ -41,11 +74,27 @@
       const isGet = method.toUpperCase() === 'GET';
       const url = this.buildUrl(endpoint, isGet ? data : options.params);
 
+      // Tự động đính kèm JWT Bearer Token theo chuẩn WEB503
+      let token = null;
+      try {
+        token = localStorage.getItem('access_token') ||
+                localStorage.getItem('auth_token') ||
+                localStorage.getItem('token') ||
+                sessionStorage.getItem('access_token');
+        if (!token) {
+          const rawUser = localStorage.getItem('remarket_current_user_v2');
+          if (rawUser && rawUser !== 'guest') {
+            const parsed = JSON.parse(rawUser);
+            token = parsed && (parsed.access_token || parsed.token);
+          }
+        }
+      } catch (e) {}
+
       const fetchOptions = {
         method: method.toUpperCase(),
-        credentials: 'include', // Giữ nguyên cơ chế xác thực cookie/session
         headers: {
           'Accept': 'application/json',
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
           ...(options.headers || {})
         }
       };
@@ -118,6 +167,23 @@
     // HTTP DELETE
     delete(endpoint, data = null, options = {}) {
       return this.request('DELETE', endpoint, data, options);
+    },
+
+    // JWT Token Management Helpers
+    getToken() {
+      return localStorage.getItem('auth_token') || localStorage.getItem('token');
+    },
+
+    setToken(token) {
+      if (token) {
+        localStorage.setItem('auth_token', token);
+        localStorage.setItem('token', token);
+      }
+    },
+
+    removeToken() {
+      localStorage.removeItem('auth_token');
+      localStorage.removeItem('token');
     }
   };
 

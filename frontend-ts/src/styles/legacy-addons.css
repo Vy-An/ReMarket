@@ -1,0 +1,406 @@
+/* Bổ sung tối thiểu cho các khối nghiệp vụ mới (Lịch hẹn gặp, Tiến độ trao đổi, Đánh giá uy tín)
+   dùng đúng bộ biến màu & bo góc của style.css cũ */
+
+.status-stepper {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 14px 0 18px;
+}
+.step-chip {
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  border: 1px solid var(--border-color);
+}
+.step-chip.done {
+  background: var(--primary-light);
+  color: var(--primary-dark);
+  border-color: #86efac;
+}
+.step-chip.current {
+  background: var(--primary);
+  color: #ffffff;
+  border-color: var(--primary);
+}
+
+.meetup-card {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: var(--shadow-sm);
+}
+
+.star-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.star-btn {
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border-color);
+  background: var(--bg-surface);
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--text-body);
+}
+.star-btn.active {
+  background: var(--accent-amber-light);
+  border-color: var(--accent-amber);
+  color: #b45309;
+}
+
+.tag-grid {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tag-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.spot-list {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.spot-chip {
+  background: var(--primary-light);
+  color: var(--primary-dark);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.empty-state-box {
+  text-align: center;
+  padding: 40px 20px;
+  background: var(--bg-surface);
+  border: 1.5px dashed var(--border-color);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+}
+
+.legacy-table-wrap {
+  overflow-x: auto;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+.legacy-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.legacy-table th,
+.legacy-table td {
+  padding: 12px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--border-light);
+  vertical-align: middle;
+}
+.legacy-table th {
+  background: var(--bg-subtle);
+  color: var(--text-title);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Messages layout (từ frontend/messages.html) */
+.messages-layout {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 20px;
+  min-height: 580px;
+  margin-top: 16px;
+  margin-bottom: 30px;
+}
+@media (max-width: 900px) {
+  .messages-layout {
+    grid-template-columns: 1fr;
+  }
+}
+.conv-list-panel,
+.conv-chat-panel {
+  background: #ffffff;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+.conv-item-card {
+  width: 100%;
+  text-align: left;
+  border: none;
+  border-bottom: 1px solid #f1f5f9;
+  background: #ffffff;
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.conv-item-card:hover {
+  background: #f8fafc;
+}
+.conv-item-card.active {
+  background: #f0fdf4;
+  border-left: 4px solid var(--primary);
+}
+.msg-bubble-me {
+  background: var(--primary);
+  color: #ffffff;
+  padding: 10px 16px;
+  border-radius: 16px 16px 4px 16px;
+  max-width: 75%;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  font-size: 0.92rem;
+  line-height: 1.45;
+  align-self: flex-end;
+}
+.msg-bubble-other {
+  background: #ffffff;
+  color: var(--text-title);
+  padding: 10px 16px;
+  border-radius: 16px 16px 16px 4px;
+  max-width: 75%;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  font-size: 0.92rem;
+  line-height: 1.45;
+  align-self: flex-start;
+}
+.quick-chip {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #475569;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s;
+}
+.quick-chip:hover {
+  background: var(--primary-light);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Polish header & typography so text never wraps awkwardly */
+.logo {
+  flex-shrink: 0;
+}
+.logo-tagline {
+  white-space: nowrap;
+}
+.header-actions {
+  flex-shrink: 0;
+}
+.header-actions .btn {
+  padding: 8px 16px;
+  font-size: 0.86rem;
+  min-height: 38px;
+}
+@media (max-width: 1240px) {
+  .subnav-badges {
+    display: none;
+  }
+}
+
+/* Uniform product card text & price clamping */
+.product-price-row {
+  min-height: 28px;
+}
+.product-price.text-exchange {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.98rem;
+}
+.product-title {
+  word-break: break-word;
+}
+.post-title-link {
+  word-break: break-word;
+}
+.form-two-col {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+@media (max-width: 720px) {
+  .form-two-col {
+    grid-template-columns: 1fr;
+  }
+  .header-top {
+    gap: 10px;
+  }
+  .logo-tagline {
+    display: none;
+  }
+}
+
+/* Prevent horizontal overflow & refine header/3-column alignment */
+html,
+body {
+  overflow-x: clip;
+}
+.header-top {
+  gap: 16px;
+}
+.header-search-form {
+  flex: 1 1 260px;
+  min-width: 180px;
+  max-width: 400px;
+}
+.header-actions {
+  gap: 8px;
+}
+.btn-user-pill {
+  padding: 5px 12px 5px 6px !important;
+  gap: 8px !important;
+  min-height: 38px !important;
+}
+.header-user-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid var(--primary-light);
+  flex-shrink: 0;
+}
+.header-user-name {
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.btn-admin-pill {
+  border-color: #fecaca !important;
+  color: #dc2626 !important;
+  background: #fff5f5 !important;
+  padding: 8px 12px !important;
+}
+.btn-admin-pill:hover {
+  background: #fee2e2 !important;
+}
+
+/* Refine 3-column market layout so sidebars never clip on 1280px viewports */
+.market-page-container {
+  max-width: var(--container-max);
+  padding: 24px 24px;
+}
+.market-layout-3col {
+  grid-template-columns: 256px minmax(0, 1fr) 268px;
+  gap: 22px;
+}
+.market-feed-count-pill {
+  background: var(--primary-light);
+  color: var(--primary-dark);
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Fix catalog container padding, 3-col spacious cards, and meta-row spacing */
+.catalog-page-container {
+  padding: 24px 24px 56px !important;
+}
+.catalog-layout .product-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.product-meta-row {
+  gap: 10px;
+}
+.product-meta-row span:first-child {
+  flex-shrink: 0;
+}
+.product-meta-row span:last-child {
+  min-width: 0;
+  justify-content: flex-end;
+  text-align: right;
+}
+
+/* Prevent 4th filter pill clipping in market center feed */
+.market-center-feed .filter-tabs-bar {
+  flex-wrap: wrap;
+  overflow-x: visible;
+  gap: 8px;
+}
+.market-center-feed .tab-pill {
+  padding: 8px 14px;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 1100px) {
+  .catalog-layout .product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .catalog-layout .product-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 1320px) {
+  .subnav-badges {
+    display: none;
+  }
+}
+@media (max-width: 1120px) {
+  .market-layout-3col {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+  .market-sidebar-right {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  .market-layout-3col {
+    grid-template-columns: 1fr;
+  }
+  .market-sidebar-left {
+    position: static;
+  }
+  .header-user-name,
+  .btn-admin-pill span,
+  .btn-header-post span {
+    display: none;
+  }
+  .btn-user-pill {
+    padding: 5px !important;
+  }
+}

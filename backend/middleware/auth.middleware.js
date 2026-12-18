@@ -1,59 +1,68 @@
 /**
  * =============================================================================
  * FILE: backend/middleware/auth.middleware.js
- * MÔ TẢ: Middleware xử lý kiểm tra xác thực và phân quyền (Authentication & Authorization)
- * Chuẩn hóa theo kiến thức bài học Node.js / Express WEB503
+ * MÔ TẢ: Middleware xác thực và phân quyền chuẩn REST API (JWT Bearer Token)
+ * Chuẩn môn học WEB503 Node.js / Express
+ * TRẢ VỀ JSON 100% - KHÔNG SỬ DỤNG VIEW / RENDER CỦA BACKEND
  * =============================================================================
  */
 
-/**
- * Middleware kiểm tra phân quyền Quản trị viên (Admin Access Control)
- * Dành cho các trang quản trị SSR trong routes/index.js
- */
-function checkAdminAuth(req, res, next) {
-  const roleCookie = req.cookies.remarket_role;
-  const userCookie = req.cookies.remarket_user;
-  let user = null;
+const jwt = require('../utils/jwt');
 
-  if (userCookie) {
-    try {
-      user = JSON.parse(decodeURIComponent(userCookie));
-    } catch (e) {
-      try {
-        user = JSON.parse(userCookie);
-      } catch (e2) {}
-    }
+/**
+ * 1. Middleware xác thực người dùng qua JWT Bearer Token
+ * Header yêu cầu: Authorization: Bearer <token>
+ */
+function verifyToken(req, res, next) {
+  const authHeader = req.headers.authorization;
+  let token = null;
+
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    token = authHeader.substring(7).trim();
+  } else if (req.headers['x-access-token']) {
+    token = req.headers['x-access-token'];
   }
 
-  const userRole = (user && user.role) || roleCookie;
-
-  // Nếu người dùng đã đăng nhập với vai trò không phải admin -> Chặn 403 Forbidden
-  if (userRole && userRole !== 'admin') {
-    return res.status(403).render('error', {
-      layout: false,
-      message: '⛔ 403 - TRUY CẬP BỊ TỪ CHỐI: Trang này chỉ dành riêng cho Quản Trị Viên (Admin) ReMarket!',
-      error: { status: 403, stack: 'Tài khoản người dùng thông thường không có đặc quyền để truy cập khu vực quản trị.' }
+  if (!token) {
+    return res.status(401).json({
+      success: false,
+      message: 'Không tìm thấy token xác thực. Vui lòng đăng nhập (Thiếu Bearer Token).'
     });
   }
 
+  const decoded = jwt.verify(token);
+  if (!decoded) {
+    return res.status(401).json({
+      success: false,
+      message: 'Token xác thực không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.'
+    });
+  }
+
+  // Gán thông tin user đã giải mã vào req.user
+  req.user = decoded;
   next();
 }
 
 /**
- * Middleware yêu cầu người dùng phải đăng nhập trước khi tiếp tục
+ * 2. Middleware xác thực quyền Quản trị viên (Admin) qua JWT Token
  */
-function requireAuth(req, res, next) {
-  const userCookie = req.cookies.remarket_user;
-  if (!userCookie) {
-    if (req.xhr || req.headers.accept?.includes('json')) {
-      return res.status(401).json({ success: false, message: 'Vui lòng đăng nhập để tiếp tục.' });
+function verifyAdminToken(req, res, next) {
+  verifyToken(req, res, () => {
+    if (req.user && req.user.role === 'admin') {
+      next();
+    } else {
+      return res.status(403).json({
+        success: false,
+        message: '⛔ Truy cập bị từ chối: Thao tác này yêu cầu quyền Quản trị viên (Admin).'
+      });
     }
-    return res.redirect('/auth.html');
-  }
-  next();
+  });
 }
 
 module.exports = {
-  checkAdminAuth,
-  requireAuth
+  verifyToken,
+  verifyAdminToken,
+  // Alias tương thích để không bị lỗi nếu có router cũ gọi tên requireAuth/checkAdminAuth
+  requireAuth: verifyToken,
+  checkAdminAuth: verifyAdminToken
 };

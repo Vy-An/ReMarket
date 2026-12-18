@@ -43,7 +43,7 @@ async function executePostmanCollection() {
   let totalRequests = 0;
   let passedTests = 0;
   let failedTests = 0;
-  let cookieJar = '';
+  let currentAuthToken = '';
 
   for (const folder of collection.item) {
     console.log(`\n📁 FOLDER: ${folder.name}`);
@@ -65,8 +65,8 @@ async function executePostmanCollection() {
       let url = req.url.raw.replace('http://localhost:3000/api', testBaseUrl);
 
       const headers = { 'User-Agent': 'PostmanRuntime/7.39.0' };
-      if (cookieJar) {
-        headers['Cookie'] = cookieJar;
+      if (currentAuthToken) {
+        headers['Authorization'] = `Bearer ${currentAuthToken}`;
       }
 
       if (req.header && req.header.length > 0) {
@@ -91,18 +91,24 @@ async function executePostmanCollection() {
 
         const res = await fetch(url, fetchOptions);
 
-        // Cập nhật cookie jar nếu có Set-Cookie
-        const setCookie = res.headers.get('set-cookie');
-        if (setCookie) {
-          cookieJar = setCookie;
-        }
-
         let resData = null;
         const text = await res.text();
         try {
           resData = JSON.parse(text);
         } catch (e) {
           resData = text;
+        }
+
+        // Cập nhật JWT token xác thực phiên
+        if (resData && typeof resData === 'object') {
+          if (resData.token || resData.access_token) {
+            currentAuthToken = resData.token || resData.access_token;
+          } else if (resData.data && (resData.data.token || resData.data.access_token)) {
+            currentAuthToken = resData.data.token || resData.data.access_token;
+          }
+        }
+        if (url.includes('/auth/logout')) {
+          currentAuthToken = '';
         }
 
         // Xác định status mong đợi từ test script

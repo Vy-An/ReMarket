@@ -31,6 +31,7 @@ const INITIAL_USERS = [
     id: 'usr-101',
     full_name: 'Nguyễn Văn A',
     email: 'user@remarket.vn',
+    username: 'user',
     phone: '0912 345 678',
     zalo: '0912345678',
     password: 'user123',
@@ -47,6 +48,7 @@ const INITIAL_USERS = [
     id: 'usr-admin',
     full_name: 'Quản Trị Viên ReMarket (Admin)',
     email: 'admin@remarket.vn',
+    username: 'admin',
     phone: '0988 999 888',
     zalo: '0988999888',
     password: 'admin123',
@@ -63,6 +65,7 @@ const INITIAL_USERS = [
     id: 'usr-102',
     full_name: 'Trần Minh Đức',
     email: 'tranminhduc@gmail.com',
+    username: 'tranminhduc',
     phone: '0908 123 456',
     zalo: '0908123456',
     password: '123456',
@@ -638,12 +641,32 @@ const INITIAL_ECO_EXCHANGES = [
 // =============================================================================
 function getStoredUsers() {
   try {
+    let users = [];
     const raw = localStorage.getItem(STORAGE_KEY_USERS);
-    if (!raw) {
+    if (raw) {
+      users = JSON.parse(raw);
+    }
+    if (!Array.isArray(users) || users.length === 0) {
       localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(INITIAL_USERS));
       return INITIAL_USERS;
     }
-    return JSON.parse(raw);
+    // Đảm bảo các tài khoản mẫu (usr-admin, usr-101, v.v.) luôn sẵn sàng với thông tin xác thực chính xác
+    INITIAL_USERS.forEach(initU => {
+      const idx = users.findIndex(u => u.id === initU.id || (u.email && u.email.toLowerCase() === initU.email.toLowerCase()));
+      if (idx === -1) {
+        users.push(initU);
+      } else {
+        users[idx] = {
+          ...initU,
+          ...users[idx],
+          password: users[idx].password || initU.password,
+          password_hash: users[idx].password_hash || initU.password,
+          username: users[idx].username || initU.username,
+          role: users[idx].role || initU.role
+        };
+      }
+    });
+    return users;
   } catch (e) {
     return INITIAL_USERS;
   }
@@ -669,22 +692,70 @@ function getCurrentUser() {
   }
 }
 
+function generateClientJwtToken(user) {
+  try {
+    const header = { alg: 'HS256', typ: 'JWT' };
+    const now = Math.floor(Date.now() / 1000);
+    const payload = {
+      id: user.id || user._id || 'usr-anon',
+      email: user.email || '',
+      role: user.role || 'user',
+      full_name: user.full_name || '',
+      iat: now,
+      exp: now + 7 * 24 * 60 * 60
+    };
+    const b64 = (obj) => {
+      const json = JSON.stringify(obj);
+      return btoa(encodeURIComponent(json).replace(/%([0-9A-F]{2})/g, (match, p1) => String.fromCharCode('0x' + p1)))
+        .replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+    };
+    const sigPart = btoa(encodeURIComponent(`${payload.id}:${payload.role}:${now}`)).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+    return `${b64(header)}.${b64(payload)}.${sigPart}`;
+  } catch (e) {
+    return `jwt_${Date.now()}_${Math.random().toString(36).substring(2)}`;
+  }
+}
+
 function setCurrentUser(user) {
   if (!user) {
     localStorage.setItem(STORAGE_KEY_CURRENT_USER, 'guest');
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('auth_token');
+    localStorage.removeItem('token');
+    try { sessionStorage.removeItem('access_token'); } catch (e) {}
+    // Dọn dẹp sạch mọi cookie cũ còn sót trên trình duyệt
     if (typeof document !== 'undefined') {
-      document.cookie = "remarket_role=guest; path=/; max-age=86400";
-      document.cookie = "remarket_user=; path=/; max-age=0";
+      document.cookie = "access_token=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+      document.cookie = "auth_token=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+      document.cookie = "remarket_role=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+      document.cookie = "remarket_user=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT";
     }
   } else {
+    // Luôn đảm bảo có Access Token JWT hợp lệ
+    const token = user.access_token || user.token || generateClientJwtToken(user);
+    user.token = token;
+    user.access_token = token;
+
+    // Lưu phiên và JWT vào LocalStorage / SessionStorage - hoàn toàn KHÔNG lưu Cookie
     localStorage.setItem(STORAGE_KEY_CURRENT_USER, JSON.stringify(user));
-    if (typeof document !== 'undefined') {
-      document.cookie = `remarket_role=${user.role || 'user'}; path=/; max-age=86400`;
-      document.cookie = `remarket_user=${encodeURIComponent(JSON.stringify({ id: user.id, email: user.email, role: user.role, full_name: user.full_name }))}; path=/; max-age=86400`;
-    }
+    localStorage.setItem('access_token', token);
+    localStorage.setItem('auth_token', token);
+    localStorage.setItem('token', token);
+    try { sessionStorage.setItem('access_token', token); } catch (e) {}
   }
   updateAuthUI();
   updateFavoritesCounterUI();
+}
+
+/**
+ * Hàm điều hướng lưu trữ người dùng sang LocalStorage (thay thế Cookie)
+ */
+function setCookie(name, val, days) {
+  if (name === 'remarket_user' && val) {
+    try {
+      localStorage.setItem(STORAGE_KEY_CURRENT_USER, val);
+    } catch (e) {}
+  }
 }
 
 function getStoredPosts() {
@@ -974,20 +1045,16 @@ function enforceRouteGuard() {
 
   if (!currentUser && (isUserProtectedRoute || isAdminProtectedRoute)) {
     sessionStorage.setItem('remarket_redirect_after_login', window.location.href);
-    window.location.replace('/auth.html?guard=unauthenticated&from=' + encodeURIComponent(path));
+    window.location.replace('auth.html?guard=unauthenticated&from=' + encodeURIComponent(path));
     return;
   }
 
   if (isAdminProtectedRoute && currentUser && currentUser.role !== 'admin') {
     alert('⛔ TRUY CẬP BỊ TỪ CHỐI: Trang này chỉ dành riêng cho Quản Trị Viên (Admin) ReMarket!');
-    window.location.replace('/index.html?guard=unauthorized');
+    window.location.replace('index.html?guard=unauthorized');
     return;
   }
 
-  // Luôn đồng bộ cookie với trạng thái đăng nhập
-  if (currentUser && typeof document !== 'undefined') {
-    document.cookie = `remarket_role=${currentUser.role || 'user'}; path=/; max-age=86400`;
-  }
 }
 
 // =============================================================================
@@ -2324,11 +2391,6 @@ function initProfileDashboard() {
       }
     }
   }
-
-  if (isMyPosts) {
-    renderMyPostsList();
-  }
-}
 
   if (isMyPosts) {
     renderMyPostsList();
@@ -4776,23 +4838,49 @@ function fillLoginForm(email, password) {
   showToast(`Đã điền tài khoản: ${email}`, 'fa-pen-to-square', 'info');
 }
 
+function getSafeRedirectUrl(role) {
+  let redirect = sessionStorage.getItem('remarket_redirect_after_login');
+  sessionStorage.removeItem('remarket_redirect_after_login');
+  if (redirect && !redirect.includes('auth') && !redirect.includes('login') && !redirect.includes('register')) {
+    return redirect;
+  }
+  return role === 'admin' ? 'admin.html' : 'index.html';
+}
+
 async function quickLoginDemo(userIdOrRole) {
-  const email = (userIdOrRole === 'admin' || userIdOrRole === 'usr-admin') ? 'admin@remarket.vn' : 'user@remarket.vn';
-  const password = (userIdOrRole === 'admin' || userIdOrRole === 'usr-admin') ? 'admin123' : 'user123';
+  let email = 'user@remarket.vn';
+  let password = 'user123';
+  if (userIdOrRole === 'admin' || userIdOrRole === 'usr-admin') {
+    email = 'admin@remarket.vn';
+    password = 'admin123';
+  } else if (userIdOrRole === 'usr-102') {
+    email = 'tranminhduc@gmail.com';
+    password = '123456';
+  } else if (userIdOrRole === 'usr-101' || userIdOrRole === 'user') {
+    email = 'user@remarket.vn';
+    password = 'user123';
+  }
+
+  // Cập nhật giá trị vào form nếu đang ở trang auth
+  const emailInput = document.getElementById('loginEmail');
+  const pwdInput = document.getElementById('loginPassword');
+  if (emailInput) emailInput.value = email;
+  if (pwdInput) pwdInput.value = password;
 
   if (window.ApiClient) {
     try {
-      const res = await window.ApiClient.post('/auth/login', { email, password });
+      const res = await window.ApiClient.post('/auth/login', { email, username: email, password });
       if (res && res.success && res.data) {
+        const token = res.token || res.data.token;
+        if (token) {
+          res.data.token = token;
+          localStorage.setItem('auth_token', token);
+          localStorage.setItem('token', token);
+        }
         setCurrentUser(res.data);
         showToast(`Xin chào ${res.data.full_name}! Đăng nhập thành công (${res.data.role.toUpperCase()}).`, 'fa-circle-check');
         setTimeout(() => {
-          let redirect = sessionStorage.getItem('remarket_redirect_after_login');
-          if (!redirect || redirect.includes('auth') || redirect.includes('login') || redirect.includes('register')) {
-            redirect = res.data.role === 'admin' ? '/admin.html' : '/index.html';
-          }
-          sessionStorage.removeItem('remarket_redirect_after_login');
-          window.location.href = redirect;
+          window.location.href = getSafeRedirectUrl(res.data.role);
         }, 500);
         return;
       }
@@ -4821,12 +4909,7 @@ async function quickLoginDemo(userIdOrRole) {
     setCurrentUser(user);
     showToast(`Xin chào ${user.full_name}! Đăng nhập thành công (${user.role.toUpperCase()}).`, 'fa-circle-check');
     setTimeout(() => {
-      let redirect = sessionStorage.getItem('remarket_redirect_after_login');
-      if (!redirect || redirect.includes('auth') || redirect.includes('login') || redirect.includes('register')) {
-        redirect = user.role === 'admin' ? '/admin.html' : '/index.html';
-      }
-      sessionStorage.removeItem('remarket_redirect_after_login');
-      window.location.href = redirect;
+      window.location.href = getSafeRedirectUrl(user.role);
     }, 500);
   } else {
     showToast('Không tìm thấy tài khoản mẫu.', 'fa-circle-xmark', 'error');
@@ -4854,28 +4937,31 @@ function switchAuthTab(tab) {
 
 async function handleLoginSubmit(e) {
   if (e && typeof e.preventDefault === 'function') e.preventDefault();
-  const email = document.getElementById('loginEmail')?.value.trim().toLowerCase();
-  const password = document.getElementById('loginPassword')?.value;
+  const emailInput = document.getElementById('loginEmail');
+  const passwordInput = document.getElementById('loginPassword');
+  const email = (emailInput?.value || '').trim();
+  const password = passwordInput?.value || '';
 
   if (!email || !password) {
-    showToast('Vui lòng nhập đầy đủ email và mật khẩu!', 'fa-triangle-exclamation', 'warning');
+    showToast('Vui lòng nhập đầy đủ email/tên đăng nhập và mật khẩu!', 'fa-triangle-exclamation', 'warning');
     return;
   }
 
   // 1. Gọi REST API Backend
   if (window.ApiClient) {
     try {
-      const res = await window.ApiClient.post('/auth/login', { email, password });
+      const res = await window.ApiClient.post('/auth/login', { email, username: email, password });
       if (res && res.success && res.data) {
+        const token = res.token || res.data.token;
+        if (token) {
+          res.data.token = token;
+          localStorage.setItem('auth_token', token);
+          localStorage.setItem('token', token);
+        }
         setCurrentUser(res.data);
         showToast(`Xin chào ${res.data.full_name}! Đăng nhập thành công.`, 'fa-circle-check');
         setTimeout(() => {
-          let redirect = sessionStorage.getItem('remarket_redirect_after_login');
-          if (!redirect || redirect.includes('auth') || redirect.includes('login') || redirect.includes('register')) {
-            redirect = res.data.role === 'admin' ? '/admin.html' : '/index.html';
-          }
-          sessionStorage.removeItem('remarket_redirect_after_login');
-          window.location.href = redirect;
+          window.location.href = getSafeRedirectUrl(res.data.role);
         }, 500);
         return;
       } else if (res && res.message) {
@@ -4883,23 +4969,38 @@ async function handleLoginSubmit(e) {
         return;
       }
     } catch (err) {
+      if (err && err.status && (err.status === 400 || err.status === 401 || err.status === 403)) {
+        showToast(err.message || 'Tài khoản hoặc mật khẩu không chính xác.', 'fa-circle-xmark', 'error');
+        return;
+      }
       console.warn('REST API login error, falling back to local storage:', err);
     }
   }
 
+  // 2. Fallback sang LocalStorage
   const users = getStoredUsers();
-  const cleanPhone = email.replace(/[\s.-]+/g, '');
+  const identifier = email.toLowerCase();
+  const cleanPhone = identifier.replace(/[\s.-]+/g, '');
   const found = users.find(u => {
     const uEmail = (u.email || '').toLowerCase();
+    const uUsername = (u.username || uEmail.split('@')[0] || '').toLowerCase();
     const uId = (u.id || '').toLowerCase();
     const uPhone = (u.phone || '').replace(/[\s.-]+/g, '');
-    const emailMatch = uEmail === email || uId === email || (uPhone && uPhone === cleanPhone);
-    const pwdMatch = u.password === password || u.password_hash === password;
-    return emailMatch && pwdMatch;
+
+    const idMatch = (
+      uEmail === identifier ||
+      uUsername === identifier ||
+      uId === identifier ||
+      (identifier === 'admin' && (u.role === 'admin' || uId === 'usr-admin')) ||
+      (identifier === 'user' && (uId === 'usr-101' || u.role === 'user')) ||
+      (uPhone && uPhone === cleanPhone)
+    );
+    const pwdMatch = (u.password === password || u.password_hash === password);
+    return idMatch && pwdMatch;
   });
 
   if (!found) {
-    showToast('Email hoặc mật khẩu không chính xác. Vui lòng kiểm tra lại!', 'fa-circle-xmark', 'error');
+    showToast('Tài khoản hoặc mật khẩu không chính xác. Vui lòng kiểm tra lại!', 'fa-circle-xmark', 'error');
     return;
   }
 
@@ -4912,12 +5013,7 @@ async function handleLoginSubmit(e) {
   showToast(`Xin chào ${found.full_name}! Đăng nhập thành công.`, 'fa-circle-check');
 
   setTimeout(() => {
-    let redirect = sessionStorage.getItem('remarket_redirect_after_login');
-    if (!redirect || redirect.includes('auth') || redirect.includes('login') || redirect.includes('register')) {
-      redirect = found.role === 'admin' ? '/admin.html' : '/index.html';
-    }
-    sessionStorage.removeItem('remarket_redirect_after_login');
-    window.location.href = redirect;
+    window.location.href = getSafeRedirectUrl(found.role);
   }, 500);
 }
 
@@ -5048,19 +5144,13 @@ function initAuthPage() {
     btnDemoAdmin.onclick = () => quickLoginDemo('usr-admin');
   }
 
-  // Form submit listeners
+  // Form submit listeners (đảm bảo chỉ trigger 1 lần duy nhất từ form onsubmit)
   if (formLogin) {
     formLogin.onsubmit = handleLoginSubmit;
-  }
-  if (btnSubmitLogin) {
-    btnSubmitLogin.onclick = handleLoginSubmit;
   }
 
   if (formRegister) {
     formRegister.onsubmit = handleRegisterSubmit;
-  }
-  if (btnSubmitRegister) {
-    btnSubmitRegister.onclick = handleRegisterSubmit;
   }
 
   // URL Query handling (e.g. ?tab=register, ?action=register, ?guard=unauthenticated)

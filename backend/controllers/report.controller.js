@@ -17,20 +17,21 @@ exports.getReports = async (req, res) => {
 
 exports.createReport = async (req, res) => {
   try {
-    const { target_id, target_title, target_seller, reported_by, violation_type, reason, severity } = req.body;
-    if (!target_id || !reason) {
+    const { target_id, target_title, target_seller, violation_type, reason, severity } = req.body;
+    if (!target_id || !reason || !String(reason).trim()) {
       return res.status(400).json({ success: false, message: 'Vui lòng cung cấp mã tin đăng và lý do báo cáo.' });
     }
 
+    const reporterLabel = req.user ? (req.user.email || req.user.id) : 'Thành viên ReMarket';
     const newId = 'rep-' + Date.now();
     const report = await Report.create({
       id: newId,
       target_id,
       target_title: target_title || '',
       target_seller: target_seller || '',
-      reported_by: reported_by || 'Thành viên ReMarket',
+      reported_by: reporterLabel,
       violation_type: violation_type || 'rules',
-      reason: reason.trim(),
+      reason: String(reason).trim(),
       severity: severity || 'medium',
       status: 'pending',
       created_at: new Date().toLocaleDateString('vi-VN') + ' ' + new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
