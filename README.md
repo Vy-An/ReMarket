@@ -98,7 +98,6 @@ remarket/
 │       ├── types/                        # Định nghĩa kiểu TypeScript (api, user, listing, exchange, message)
 │       └── utils/                        # dom.ts (escapeHtml chống XSS, sanitizeUrl), format.ts, guards.ts, favorites.ts
 │
-├── frontend/                             # Giao diện HTML tĩnh cũ (giữ lại làm bản đối chiếu tham khảo)
 ├── docs/                                 # Tài liệu API map, kiến trúc & Postman collection
 ├── .gitignore
 └── README.md

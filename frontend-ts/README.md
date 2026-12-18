@@ -5,7 +5,7 @@ Giao diện SPA mới của **ReMarket** đúng định hướng nền tảng tr
 ## Đặc điểm kiến trúc
 - **Không dùng React** (100% TypeScript thuần + Vite).
 - **1 file HTML duy nhất:** `index.html`.
-- **Không đụng vào `backend/views/`** và giữ nguyên `frontend/` cũ để đối chiếu.
+- **Không đụng vào `backend/views/`**, toàn bộ giao diện người dùng chạy độc lập bằng TypeScript SPA tại đây.
 - Gọi REST API của Backend Node.js qua proxy `/api` (và ảnh `/images`) trong `vite.config.ts`.
 - Không có ví điện tử, nạp/rút tiền, giữ tiền hộ hay kho đổi quà thương mại.
 

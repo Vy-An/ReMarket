@@ -32,12 +32,8 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
 
-// Phục vụ tệp tĩnh (ảnh sản phẩm, avatars tải lên) trong thư mục public
+// Phục vụ tệp tĩnh (ảnh sản phẩm, avatars) trong thư mục public
 app.use(express.static(path.join(__dirname, 'public')));
-
-// Phục vụ toàn bộ giao diện tĩnh Frontend trực tiếp từ máy chủ Express (hỗ trợ truy cập cả /frontend và /)
-app.use(express.static(path.join(__dirname, '../frontend'), { index: false }));
-app.use('/frontend', express.static(path.join(__dirname, '../frontend')));
 
 // 1. Phục vụ route web mặc định ban đầu của Express (render index.hbs mặc định)
 app.use('/', indexRouter);
